@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import app.AppState
+import app.withNormalizedConnectionTestSettings
 import app.LocalAppServices
 import app.LocalAppStateStore
 import app.R
@@ -18,6 +19,7 @@ import features.proxy.server.usecase.restartProxyIfConnectionChanged
 import features.settings.sheets.DnsSettingsBottomSheet
 import features.settings.sheets.ExternalInterfacesBottomSheet
 import features.settings.sheets.FragmentSettingsBottomSheet
+import features.settings.sheets.ProbeSettingsBottomSheet
 import features.settings.sheets.IgnoredInterfacesBottomSheet
 import features.settings.sheets.LocalProxySettingsBottomSheet
 import features.settings.sheets.MuxSettingsBottomSheet
@@ -189,6 +191,9 @@ internal fun SettingsBottomSheetsHost(
         directDns = sheetState.dnsSettingsDraft.directDns,
         directDnsDomains = sheetState.dnsSettingsDraft.directDnsDomains,
         enableDirectDnsForProxyServerDomains = sheetState.dnsSettingsDraft.enableDirectDnsForProxyServerDomains,
+        enableDnsParallelQuery = sheetState.dnsSettingsDraft.enableDnsParallelQuery,
+        enableDnsServeStale = sheetState.dnsSettingsDraft.enableDnsServeStale,
+        enableDnsValidateRegion = sheetState.dnsSettingsDraft.enableDnsValidateRegion,
         dnsHosts = sheetState.dnsSettingsDraft.dnsHosts,
         onEnableVpnLocalDnsChange = { enabled ->
             sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(
@@ -215,9 +220,18 @@ internal fun SettingsBottomSheetsHost(
                 enableDirectDnsForProxyServerDomains = it,
             )
         },
+        onEnableDnsParallelQueryChange = {
+            sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(enableDnsParallelQuery = it)
+        },
+        onEnableDnsServeStaleChange = {
+            sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(enableDnsServeStale = it)
+        },
+        onEnableDnsValidateRegionChange = {
+            sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(enableDnsValidateRegion = it)
+        },
         onDnsHostsChange = { sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(dnsHosts = it) },
         onDismissRequest = { sheetState.showDnsSettings = false },
-        onSave = { enableVpnLocalDns, enableFakeDns, fakeDnsIpv4Pool, enableResolveProxyServerDomain, proxyDns, directDns, directDnsDomains, enableDirectDnsForProxyServerDomains, dnsHosts ->
+        onSave = { enableVpnLocalDns, enableFakeDns, fakeDnsIpv4Pool, enableResolveProxyServerDomain, proxyDns, directDns, directDnsDomains, enableDirectDnsForProxyServerDomains, enableDnsParallelQuery, enableDnsServeStale, enableDnsValidateRegion, dnsHosts ->
             saveAndApply { state ->
                 state.copy(
                     enableVpnLocalDns = enableVpnLocalDns,
@@ -228,6 +242,9 @@ internal fun SettingsBottomSheetsHost(
                     directDns = directDns,
                     directDnsDomains = directDnsDomains,
                     enableDirectDnsForProxyServerDomains = enableDirectDnsForProxyServerDomains,
+                    enableDnsParallelQuery = enableDnsParallelQuery,
+                    enableDnsServeStale = enableDnsServeStale,
+                    enableDnsValidateRegion = enableDnsValidateRegion,
                     dnsHosts = dnsHosts,
                 )
             }
@@ -294,6 +311,22 @@ internal fun SettingsBottomSheetsHost(
                 )
             }
             sheetState.showFragmentSettings = false
+        },
+    )
+    ProbeSettingsBottomSheet(
+        show = sheetState.showProbeSettings,
+        draft = sheetState.probeSettingsDraft,
+        onDraftChange = { sheetState.probeSettingsDraft = it },
+        onDismissRequest = { sheetState.showProbeSettings = false },
+        onSave = { url, concurrent, observatory ->
+            saveAndApply { state ->
+                state.copy(
+                    connectionTestUrl = url,
+                    connectionTestConcurrent = concurrent,
+                    observatorySettings = observatory,
+                ).withNormalizedConnectionTestSettings()
+            }
+            sheetState.showProbeSettings = false
         },
     )
     ExternalInterfacesBottomSheet(

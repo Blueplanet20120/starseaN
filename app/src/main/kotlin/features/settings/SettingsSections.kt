@@ -282,6 +282,7 @@ internal fun SettingsCoreSection(
     onEnableSniffingRouteOnlyChange: (Boolean) -> Unit,
     onOpenMuxSettings: () -> Unit,
     onOpenFragmentSettings: () -> Unit,
+    onOpenProbeSettings: () -> Unit,
     onCoreLogLevelChange: (Int) -> Unit,
     onEnableAccessLogChange: (Boolean) -> Unit,
 ) {
@@ -319,6 +320,11 @@ internal fun SettingsCoreSection(
             title = stringResource(R.string.settings_fragment),
             summary = fragmentSettingsSummary,
             onClick = onOpenFragmentSettings,
+        )
+        ArrowPreference(
+            title = stringResource(R.string.settings_probe),
+            summary = stringResource(R.string.settings_probe_summary),
+            onClick = onOpenProbeSettings,
         )
         OverlayDropdownPreference(
             title = stringResource(R.string.settings_log_level),

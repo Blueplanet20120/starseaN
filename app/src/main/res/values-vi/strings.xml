@@ -534,6 +534,7 @@
     <string name="proxy_editor_reality_settings">Cấu hình mã hóa lớp truyền tải (realitySettings)</string>
     <string name="proxy_editor_strategy_group_type">Loại nhóm chiến lược</string>
     <string name="proxy_editor_strategy_group_least_ping">Độ trễ thấp nhất</string>
+    <string name="proxy_editor_strategy_group_failover">Chuyển dự phòng (theo thứ tự nút)</string>
     <string name="proxy_editor_strategy_group_least_load">Tải thấp nhất</string>
     <string name="proxy_editor_strategy_group_random">Chọn ngẫu nhiên</string>
     <string name="proxy_editor_strategy_group_round_robin">Luân phiên</string>
@@ -626,7 +627,8 @@
     <string name="routing_port_invalid">Định dạng cổng không hợp lệ</string>
     <string name="routing_protocol_label">Loại giao thức</string>
     <string name="routing_network_label">Loại mạng</string>
-    <string name="routing_network_invalid">Loại mạng chỉ hỗ trợ tcp hoặc udp</string>
+    <string name="routing_network_invalid">Chọn loại mạng được hỗ trợ</string>
+    <string name="routing_network_unrestricted">Mọi mạng</string>
     <string name="routing_outbound_tag_label">Nhãn outbound proxy</string>
     <string name="routing_outbound_proxy">Proxy</string>
     <string name="routing_outbound_direct">Kết nối trực tiếp</string>

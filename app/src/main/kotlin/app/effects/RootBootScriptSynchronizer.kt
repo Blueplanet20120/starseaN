@@ -11,6 +11,7 @@ import app.modes.isRootRunMode
 import data.AndroidAppStateStore
 import engine.proxy.withResolvedDynamicLocalProxyPort
 import engine.stats.ProxyTrafficStatsRuntimeStore
+import engine.xray.XrayObservatorySettings
 import features.logs.AndroidAppLogger
 import features.proxy.server.model.ProxyServer
 import features.routing.model.RouteRule
@@ -98,7 +99,13 @@ private data class RootBootScriptSignature(
     val directDns: List<String>,
     val directDnsDomains: List<String>,
     val enableDirectDnsForProxyServerDomains: Boolean,
+    val enableDnsParallelQuery: Boolean,
+    val enableDnsServeStale: Boolean,
+    val enableDnsValidateRegion: Boolean,
     val dnsHosts: List<String>,
+    val connectionTestUrl: String,
+    val connectionTestConcurrent: Int,
+    val observatorySettings: XrayObservatorySettings,
     val localProxyPort: String,
     val enableDynamicLocalProxyPort: Boolean,
     val localProxyListenAllInterfaces: Boolean,
@@ -164,7 +171,13 @@ private fun AppState.toRootBootScriptRefresh(statsApiPort: Int?): RootBootScript
             directDns = directDns,
             directDnsDomains = directDnsDomains,
             enableDirectDnsForProxyServerDomains = enableDirectDnsForProxyServerDomains,
+            enableDnsParallelQuery = enableDnsParallelQuery,
+            enableDnsServeStale = enableDnsServeStale,
+            enableDnsValidateRegion = enableDnsValidateRegion,
             dnsHosts = dnsHosts,
+            connectionTestUrl = connectionTestUrl,
+            connectionTestConcurrent = connectionTestConcurrent,
+            observatorySettings = observatorySettings,
             localProxyPort = localProxyPort,
             enableDynamicLocalProxyPort = enableDynamicLocalProxyPort,
             localProxyListenAllInterfaces = localProxyListenAllInterfaces,

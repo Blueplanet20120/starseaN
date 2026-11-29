@@ -6,7 +6,6 @@ package engine.xray
 import app.AppState
 import app.effectiveFakeDnsEnabled
 import app.effectiveLocalDnsEnabled
-import engine.network.NetworkDefaults
 import features.proxy.server.model.Hysteria2
 import features.proxy.server.model.ProxyServerConstants
 import features.proxy.server.model.Wireguard
@@ -25,13 +24,17 @@ internal fun buildXrayOutbounds(
     appState: AppState,
     proxyOutbounds: List<XrayProxyOutboundServer>,
     primaryOutboundTag: String? = appState.defaultRouteOutboundTag,
+    failoverRoutes: List<XrayFailoverRoute> = emptyList(),
 ): JsonArray {
     val outbounds = buildJsonArray {
         if (primaryOutboundTag?.trim() == XrayTags.DEFAULT_ROUTE_LOOPBACK) {
-            add(buildDefaultRouteOutbound())
+            add(buildLoopbackOutbound(XrayTags.DEFAULT_ROUTE_LOOPBACK, XrayTags.DEFAULT_ROUTE_LOOPBACK_INBOUND))
         }
         proxyOutbounds.forEach { outboundServer ->
             add(buildProxyOutbound(appState, outboundServer))
+        }
+        failoverRoutes.forEach { route ->
+            add(buildLoopbackOutbound(route.loopbackTag, route.inboundTag))
         }
         add(buildFreedomOutbound(XrayTags.DIRECT, appState.xrayDirectOutboundDomainStrategy()))
         add(buildSimpleOutbound(XrayTags.BLOCK, XrayProtocols.BLACKHOLE))
@@ -72,27 +75,37 @@ internal fun buildXrayBalancers(plans: List<XrayBalancerPlan>): List<JsonObject>
     }
 }
 
-internal fun buildXrayObservatory(selectors: List<String>): JsonObject? {
-    if (selectors.isEmpty()) return null
+internal fun buildXrayObservatory(
+    appState: AppState,
+    selectors: List<String>,
+    hasFailover: Boolean,
+    requiredByBalancer: Boolean,
+): JsonObject? {
+    if (selectors.isEmpty()) {
+        // Xray requires an Observatory for balancer fallbacks even when there are no probe targets.
+        return if (requiredByBalancer) buildJsonObject {} else null
+    }
     return buildJsonObject {
         put("subjectSelector", selectors.distinct().toJsonStringArray())
-        put("probeURL", XrayObservatoryProbeUrl)
-        put("probeInterval", "3m")
+        put("probeURL", appState.connectionTestUrl)
+        put("probeInterval", if (hasFailover) XrayFailoverProbeInterval else appState.observatorySettings.leastPingInterval)
         put("enableConcurrency", true)
     }
 }
 
-internal fun buildXrayBurstObservatory(selectors: List<String>): JsonObject? {
+internal fun buildXrayBurstObservatory(appState: AppState, selectors: List<String>): JsonObject? {
     if (selectors.isEmpty()) return null
+    val settings = appState.observatorySettings.normalized()
     return buildJsonObject {
         put("subjectSelector", selectors.distinct().toJsonStringArray())
         put(
             "pingConfig",
             buildJsonObject {
-                put("destination", XrayObservatoryProbeUrl)
-                put("interval", "5m")
-                put("sampling", 2)
-                put("timeout", "30s")
+                put("destination", appState.connectionTestUrl)
+                put("interval", settings.leastLoadInterval)
+                put("httpMethod", settings.leastLoadMethod)
+                put("sampling", settings.leastLoadSampling)
+                put("timeout", settings.leastLoadTimeout)
             },
         )
     }
@@ -191,14 +204,14 @@ internal fun buildFreedomOutbound(tag: String, domainStrategy: String): JsonObje
     }
 }
 
-private fun buildDefaultRouteOutbound(): JsonObject {
+private fun buildLoopbackOutbound(tag: String, inboundTag: String): JsonObject {
     return buildJsonObject {
-        put("tag", XrayTags.DEFAULT_ROUTE_LOOPBACK)
+        put("tag", tag)
         put("protocol", XrayProtocols.LOOPBACK)
         put(
             "settings",
             buildJsonObject {
-                put("inboundTag", XrayTags.DEFAULT_ROUTE_LOOPBACK_INBOUND)
+                put("inboundTag", inboundTag)
             },
         )
     }
@@ -285,4 +298,4 @@ private fun Int.toMuxUdp443Mode(): String {
     return MuxUdp443Values.getOrElse(this) { MuxUdp443Values.first() }
 }
 
-private const val XrayObservatoryProbeUrl = NetworkDefaults.CONNECTIVITY_CHECK_URL
+private const val XrayFailoverProbeInterval = "10s"

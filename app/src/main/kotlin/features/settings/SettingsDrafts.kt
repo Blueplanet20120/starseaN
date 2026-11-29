@@ -56,6 +56,9 @@ internal data class DnsSettingsDraft(
     val directDns: List<String> = emptyList(),
     val directDnsDomains: List<String> = emptyList(),
     val enableDirectDnsForProxyServerDomains: Boolean = true,
+    val enableDnsParallelQuery: Boolean = false,
+    val enableDnsServeStale: Boolean = false,
+    val enableDnsValidateRegion: Boolean = true,
     val dnsHosts: List<String> = emptyList(),
 )
 
@@ -69,7 +72,26 @@ internal fun AppState.toDnsSettingsDraft(): DnsSettingsDraft {
         directDns = directDns,
         directDnsDomains = directDnsDomains,
         enableDirectDnsForProxyServerDomains = enableDirectDnsForProxyServerDomains,
+        enableDnsParallelQuery = enableDnsParallelQuery,
+        enableDnsServeStale = enableDnsServeStale,
+        enableDnsValidateRegion = enableDnsValidateRegion,
         dnsHosts = dnsHosts,
+    )
+}
+
+internal data class ProbeSettingsDraft(
+    val url: String = app.DefaultConnectionTestUrl,
+    val concurrent: String = app.DefaultConnectionTestConcurrent.toString(),
+    val observatory: engine.xray.XrayObservatorySettings = engine.xray.XrayObservatorySettings(),
+    val sampling: String = observatory.leastLoadSampling.toString(),
+)
+
+internal fun AppState.toProbeSettingsDraft(): ProbeSettingsDraft {
+    return ProbeSettingsDraft(
+        url = connectionTestUrl,
+        concurrent = connectionTestConcurrent.toString(),
+        observatory = observatorySettings,
+        sampling = observatorySettings.leastLoadSampling.toString(),
     )
 }
 

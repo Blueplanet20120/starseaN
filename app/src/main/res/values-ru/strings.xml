@@ -485,6 +485,7 @@
     <string name="proxy_editor_reality_settings">Настройки REALITY</string>
     <string name="proxy_editor_strategy_group_type">Тип группы стратегий</string>
     <string name="proxy_editor_strategy_group_least_ping">Наименьший пинг (Least ping)</string>
+    <string name="proxy_editor_strategy_group_failover">Отказоустойчивость (порядок узлов)</string>
     <string name="proxy_editor_strategy_group_least_load">Наименьшая нагрузка (Least Load)</string>
     <string name="proxy_editor_strategy_group_random">Случайный выбор (Random)</string>
     <string name="proxy_editor_strategy_group_round_robin">Циклический перебор (Round robin)</string>
@@ -576,7 +577,8 @@
     <string name="routing_port_invalid">Недопустимый формат порта</string>
     <string name="routing_protocol_label">Тип протокола</string>
     <string name="routing_network_label">Тип сети</string>
-    <string name="routing_network_invalid">Тип сети поддерживает работу только с tcp или udp</string>
+    <string name="routing_network_invalid">Выберите поддерживаемый тип сети</string>
+    <string name="routing_network_unrestricted">Любая сеть</string>
     <string name="routing_outbound_tag_label">Исходящий тег прокси (Outbound tag)</string>
     <string name="routing_outbound_proxy">Прокси (Proxy)</string>
     <string name="routing_outbound_direct">Напрямую (Direct)</string>

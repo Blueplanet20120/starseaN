@@ -18,6 +18,7 @@ import app.ServiceControlWifiRule
 import app.modes.ColorModeThemeDark
 import app.modes.ColorModeThemeLight
 import app.modes.ColorModeThemeSystem
+import engine.xray.XrayObservatorySettings
 import app.modes.normalizeAppLockTimeout
 import app.modes.normalizeColorMode
 import features.settings.servicecontrol.normalizeServiceControlSettings
@@ -213,7 +214,24 @@ internal class AppSettingsPreferences(
                 KeyEnableDirectDnsForProxyServerDomains,
                 defaults.enableDirectDnsForProxyServerDomains,
             ),
+            enableDnsParallelQuery = preferences.getBoolean(KeyEnableDnsParallelQuery, defaults.enableDnsParallelQuery),
+            enableDnsServeStale = preferences.getBoolean(KeyEnableDnsServeStale, defaults.enableDnsServeStale),
+            enableDnsValidateRegion = preferences.getBoolean(KeyEnableDnsValidateRegion, defaults.enableDnsValidateRegion),
             dnsHosts = preferences.getStringList(KeyDnsHosts, defaults.dnsHosts),
+            connectionTestUrl = preferences.getString(KeyConnectionTestUrl, defaults.connectionTestUrl)
+                ?: defaults.connectionTestUrl,
+            connectionTestConcurrent = preferences.getInt(KeyConnectionTestConcurrent, defaults.connectionTestConcurrent),
+            observatorySettings = XrayObservatorySettings(
+                leastPingInterval = preferences.getString(KeyObservatoryLeastPingInterval, defaults.observatorySettings.leastPingInterval)
+                    ?: defaults.observatorySettings.leastPingInterval,
+                leastLoadInterval = preferences.getString(KeyObservatoryLeastLoadInterval, defaults.observatorySettings.leastLoadInterval)
+                    ?: defaults.observatorySettings.leastLoadInterval,
+                leastLoadMethod = preferences.getString(KeyObservatoryLeastLoadMethod, defaults.observatorySettings.leastLoadMethod)
+                    ?: defaults.observatorySettings.leastLoadMethod,
+                leastLoadSampling = preferences.getInt(KeyObservatoryLeastLoadSampling, defaults.observatorySettings.leastLoadSampling),
+                leastLoadTimeout = preferences.getString(KeyObservatoryLeastLoadTimeout, defaults.observatorySettings.leastLoadTimeout)
+                    ?: defaults.observatorySettings.leastLoadTimeout,
+            ),
             transparentProxyPort = preferences.getString(
                 KeyTransparentProxyPort,
                 defaults.transparentProxyPort,
@@ -334,7 +352,17 @@ internal class AppSettingsPreferences(
             .putStringList(KeyDirectDns, state.directDns)
             .putStringList(KeyDirectDnsDomains, state.directDnsDomains)
             .putBoolean(KeyEnableDirectDnsForProxyServerDomains, state.enableDirectDnsForProxyServerDomains)
+            .putBoolean(KeyEnableDnsParallelQuery, state.enableDnsParallelQuery)
+            .putBoolean(KeyEnableDnsServeStale, state.enableDnsServeStale)
+            .putBoolean(KeyEnableDnsValidateRegion, state.enableDnsValidateRegion)
             .putStringList(KeyDnsHosts, state.dnsHosts)
+            .putString(KeyConnectionTestUrl, state.connectionTestUrl)
+            .putInt(KeyConnectionTestConcurrent, state.connectionTestConcurrent)
+            .putString(KeyObservatoryLeastPingInterval, state.observatorySettings.leastPingInterval)
+            .putString(KeyObservatoryLeastLoadInterval, state.observatorySettings.leastLoadInterval)
+            .putString(KeyObservatoryLeastLoadMethod, state.observatorySettings.leastLoadMethod)
+            .putInt(KeyObservatoryLeastLoadSampling, state.observatorySettings.leastLoadSampling)
+            .putString(KeyObservatoryLeastLoadTimeout, state.observatorySettings.leastLoadTimeout)
             .putString(KeyTransparentProxyPort, state.transparentProxyPort)
             .putBoolean(KeyEnableRootBootScript, state.enableRootBootScript)
             .putBoolean(KeyEnableAppListEnhancement, state.enableAppListEnhancement)
@@ -555,7 +583,17 @@ private const val KeyProxyDns = "proxy_dns"
 private const val KeyDirectDns = "direct_dns"
 private const val KeyDirectDnsDomains = "direct_dns_domains"
 private const val KeyEnableDirectDnsForProxyServerDomains = "enable_direct_dns_for_proxy_server_domains"
+private const val KeyEnableDnsParallelQuery = "enable_dns_parallel_query"
+private const val KeyEnableDnsServeStale = "enable_dns_serve_stale"
+private const val KeyEnableDnsValidateRegion = "enable_dns_validate_region"
 private const val KeyDnsHosts = "dns_hosts"
+private const val KeyConnectionTestUrl = "connection_test_url"
+private const val KeyConnectionTestConcurrent = "connection_test_concurrent"
+private const val KeyObservatoryLeastPingInterval = "observatory_least_ping_interval"
+private const val KeyObservatoryLeastLoadInterval = "observatory_least_load_interval"
+private const val KeyObservatoryLeastLoadMethod = "observatory_least_load_method"
+private const val KeyObservatoryLeastLoadSampling = "observatory_least_load_sampling"
+private const val KeyObservatoryLeastLoadTimeout = "observatory_least_load_timeout"
 private const val KeyTransparentProxyPort = "transparent_proxy_port"
 private const val KeyEnableRootBootScript = "enable_root_boot_script"
 private const val KeyEnableAppListEnhancement = "enable_app_list_enhancement"

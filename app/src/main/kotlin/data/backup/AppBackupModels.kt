@@ -4,6 +4,8 @@
 package data.backup
 
 import app.AppState
+import engine.xray.XrayObservatorySettings
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -96,7 +98,13 @@ internal data class AppBackupSettings(
     val directDns: List<String> = BackupDefaults.directDns,
     val directDnsDomains: List<String> = BackupDefaults.directDnsDomains,
     val enableDirectDnsForProxyServerDomains: Boolean = BackupDefaults.enableDirectDnsForProxyServerDomains,
+    val enableDnsParallelQuery: Boolean = BackupDefaults.enableDnsParallelQuery,
+    val enableDnsServeStale: Boolean = BackupDefaults.enableDnsServeStale,
+    val enableDnsValidateRegion: Boolean = BackupDefaults.enableDnsValidateRegion,
     val dnsHosts: List<String> = BackupDefaults.dnsHosts,
+    val connectionTestUrl: String = BackupDefaults.connectionTestUrl,
+    val connectionTestConcurrent: Int = BackupDefaults.connectionTestConcurrent,
+    val observatorySettings: XrayObservatorySettings = BackupDefaults.observatorySettings,
     val transparentProxyPort: String = BackupDefaults.transparentProxyPort,
     val enableRootEbpfRules: Boolean = BackupDefaults.enableRootEbpfRules,
     val enableRootEbpfDirectCidrBypass: Boolean = BackupDefaults.enableRootEbpfDirectCidrBypass,
@@ -157,9 +165,14 @@ internal data class AppBackupSubscriptionGroup(
     val url: String = "",
     val userAgent: String = "",
     val updateInterval: String = "",
-    val hwid: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hwid: String? = null,
+    val requestHeaders: Map<String, String>? = null,
     val ageSecretKey: String = "",
     val updateViaProxy: Boolean = false,
+    val detour: Int? = null,
+    val landing: Int? = null,
+    val aliasFilter: String = "",
     val enabled: Boolean = true,
     val builtIn: Boolean = false,
     val lastUpdatedAtMillis: Long = 0L,

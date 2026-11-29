@@ -343,7 +343,7 @@ fun SubscriptionGroupListPage(
         SubscriptionGroupEditorDialog(
             show = showGroupEditor,
             group = editingGroup,
-            nextGroupId = appState.nextSubscriptionGroupId,
+            appState = appState,
             onDismissRequest = ::closeGroupEditor,
             onDismissFinished = ::clearGroupEditor,
             onSave = ::saveGroup,

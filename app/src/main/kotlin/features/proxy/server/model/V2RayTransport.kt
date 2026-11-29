@@ -9,6 +9,9 @@ internal const val V2RayTransportWebSocket = "websocket"
 internal const val V2RayTransportHttpUpgrade = "httpupgrade"
 internal const val V2RayTransportXhttp = "xhttp"
 internal const val V2RayTransportGrpc = "grpc"
+internal const val V2RayTransportXdrive = "xdrive"
+
+internal const val DefaultXdriveService = "google-drive"
 
 internal data class V2RayTransportOption(
     val value: String,
@@ -23,6 +26,7 @@ internal val V2RayTransportOptions = listOf(
     V2RayTransportOption(V2RayTransportHttpUpgrade),
     V2RayTransportOption(V2RayTransportXhttp),
     V2RayTransportOption(V2RayTransportGrpc),
+    V2RayTransportOption(V2RayTransportXdrive),
 )
 
 internal fun String?.toCanonicalV2RayTransportType(defaultType: String = V2RayTransportRaw): String {
@@ -38,6 +42,7 @@ internal fun String?.toCanonicalV2RayTransportType(defaultType: String = V2RayTr
         V2RayTransportHttpUpgrade -> V2RayTransportHttpUpgrade
         "splithttp", V2RayTransportXhttp -> V2RayTransportXhttp
         V2RayTransportGrpc -> V2RayTransportGrpc
+        V2RayTransportXdrive -> V2RayTransportXdrive
         else -> normalized
     }
 }

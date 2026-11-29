@@ -50,6 +50,9 @@ internal fun DnsSettingsBottomSheet(
     directDns: List<String>,
     directDnsDomains: List<String>,
     enableDirectDnsForProxyServerDomains: Boolean,
+    enableDnsParallelQuery: Boolean,
+    enableDnsServeStale: Boolean,
+    enableDnsValidateRegion: Boolean,
     dnsHosts: List<String>,
     onEnableFakeDnsChange: (Boolean) -> Unit,
     onFakeDnsIpv4PoolChange: (String) -> Unit,
@@ -58,9 +61,25 @@ internal fun DnsSettingsBottomSheet(
     onDirectDnsChange: (List<String>) -> Unit,
     onDirectDnsDomainsChange: (List<String>) -> Unit,
     onEnableDirectDnsForProxyServerDomainsChange: (Boolean) -> Unit,
+    onEnableDnsParallelQueryChange: (Boolean) -> Unit,
+    onEnableDnsServeStaleChange: (Boolean) -> Unit,
+    onEnableDnsValidateRegionChange: (Boolean) -> Unit,
     onDnsHostsChange: (List<String>) -> Unit,
     onDismissRequest: () -> Unit,
-    onSave: (Boolean, Boolean, String, Boolean, List<String>, List<String>, List<String>, Boolean, List<String>) -> Unit,
+    onSave: (
+        Boolean,
+        Boolean,
+        String,
+        Boolean,
+        List<String>,
+        List<String>,
+        List<String>,
+        Boolean,
+        Boolean,
+        Boolean,
+        Boolean,
+        List<String>,
+    ) -> Unit,
 ) {
     val proxyDnsEntries = proxyDns.toTrimmedNonEmptyDistinctList()
     val directDnsEntries = directDns.toTrimmedNonEmptyDistinctList()
@@ -96,6 +115,9 @@ internal fun DnsSettingsBottomSheet(
                         directDnsEntries,
                         directDnsDomainEntries,
                         enableDirectDnsForProxyServerDomains,
+                        enableDnsParallelQuery,
+                        enableDnsServeStale,
+                        enableDnsValidateRegion,
                         dnsHostEntries,
                     )
                 },
@@ -188,6 +210,24 @@ internal fun DnsSettingsBottomSheet(
                 emptyText = stringResource(R.string.settings_dns_hosts_empty),
                 validateInput = { dnsHostInputError(it, dnsHostsInvalidMessage) },
                 modifier = Modifier.fillMaxWidth(),
+            )
+            SwitchPreference(
+                title = stringResource(R.string.settings_dns_parallel_query),
+                summary = stringResource(R.string.settings_dns_parallel_query_summary),
+                checked = enableDnsParallelQuery,
+                onCheckedChange = onEnableDnsParallelQueryChange,
+            )
+            SwitchPreference(
+                title = stringResource(R.string.settings_dns_serve_stale),
+                summary = stringResource(R.string.settings_dns_serve_stale_summary),
+                checked = enableDnsServeStale,
+                onCheckedChange = onEnableDnsServeStaleChange,
+            )
+            SwitchPreference(
+                title = stringResource(R.string.settings_dns_validate_region),
+                summary = stringResource(R.string.settings_dns_validate_region_summary),
+                checked = enableDnsValidateRegion,
+                onCheckedChange = onEnableDnsValidateRegionChange,
             )
         }
     }

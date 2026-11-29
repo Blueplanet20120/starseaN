@@ -45,8 +45,7 @@ import features.proxy.server.display.displayNameWithGroup
 import features.proxy.server.model.Custom
 import features.proxy.server.model.ProxyServer
 import features.proxy.server.model.ProxyServerValidationIssue
-import features.proxy.server.model.isCompositeProxyServer
-import features.proxy.server.model.isCustomProxyServer
+import features.proxy.server.model.isChainMember
 import features.proxy.server.usecase.ProxyServerCopyTextResult
 import features.proxy.server.usecase.proxyServerCopyText
 import features.proxy.server.validation.rememberProxyServerValidationMessageResolver
@@ -143,9 +142,7 @@ fun ProxyServerPage(
         val groupNames = appState.subscriptionGroups.displayNameById(defaultGroupName)
         appState.proxyServers
             .filter { server ->
-                server.id != serverId &&
-                    !server.server.isCompositeProxyServer() &&
-                    !server.server.isCustomProxyServer()
+                server.id != serverId && server.server.isChainMember()
             }
             .map { server ->
                 ProxyServerEditorMemberOption(

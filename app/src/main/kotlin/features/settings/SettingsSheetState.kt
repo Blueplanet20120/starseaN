@@ -31,6 +31,9 @@ internal class SettingsSheetState(
     var showFragmentSettings by mutableStateOf(false)
     var fragmentSettingsDraft by mutableStateOf(FragmentSettingsDraft())
 
+    var showProbeSettings by mutableStateOf(false)
+    var probeSettingsDraft by mutableStateOf(ProbeSettingsDraft())
+
     var showExternalInterfaces by mutableStateOf(false)
     var externalInterfacesDraft by mutableStateOf(emptyList<String>())
 
@@ -66,6 +69,11 @@ internal class SettingsSheetState(
     fun openFragmentSettings(appState: AppState) {
         fragmentSettingsDraft = appState.toFragmentSettingsDraft()
         showFragmentSettings = true
+    }
+
+    fun openProbeSettings(appState: AppState) {
+        probeSettingsDraft = appState.toProbeSettingsDraft()
+        showProbeSettings = true
     }
 
     fun openExternalInterfaces(appState: AppState) {

@@ -6,6 +6,7 @@ package features.subscription.runtime
 import android.content.Context
 import data.AppSettingsPreferences
 import features.subscription.DefaultSubscriptionUserAgent
+import features.subscription.resolveSubscriptionRequestHeaders
 import features.subscription.SubscriptionHttpException
 import engine.proxy.LocalProxyLoopbackAddress
 import engine.proxy.LocalProxyOptions
@@ -84,13 +85,13 @@ internal data class AndroidSubscriptionResponse(
 internal data class AndroidSubscriptionFetchOptions(
     val useRunningProxy: Boolean = false,
     val fallbackProxy: LocalProxyOptions? = null,
-    val hwid: String = "",
+    val requestHeaders: Map<String, String>? = null,
     val ageSecretKey: String = "",
     val headers: Map<String, List<String>> = emptyMap(),
 )
 
 private data class SubscriptionRequestCredentials(
-    val hwid: String,
+    val headers: Map<String, String>,
     val agePublicKey: String?,
 )
 
@@ -179,7 +180,9 @@ private fun fetchWithRedirects(
             track(connection)
             connection.setRequestProperty("User-Agent", userAgent)
             connection.setRequestProperty("Connection", "close")
-            connection.setRequestProperty("X-Hwid", requestCredentials.hwid)
+            requestCredentials.headers.forEach { (name, value) ->
+                connection.setRequestProperty(name, value)
+            }
             requestCredentials.agePublicKey?.let { publicKey ->
                 connection.setRequestProperty("X-Age-Public-Key", publicKey)
             }
@@ -230,7 +233,7 @@ private fun AndroidSubscriptionFetchOptions.toRequestCredentials(
 ): SubscriptionRequestCredentials {
     val secretKey = ageSecretKey.trim()
     return SubscriptionRequestCredentials(
-        hwid = hwid.trim().ifBlank { installationHwid },
+        headers = resolveSubscriptionRequestHeaders(requestHeaders) { installationHwid },
         agePublicKey = secretKey.takeIf(String::isNotEmpty)?.let(ageCrypto::publicKey),
     )
 }

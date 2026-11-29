@@ -27,7 +27,6 @@ import ui.text.formatTemplate
 import kotlin.coroutines.cancellation.CancellationException
 
 private const val TcpLatencyTestConcurrency = 16
-private const val RealConnectionLatencyTestConcurrency = 8
 
 internal fun restartProxyServiceAfterSelection(
     serverId: Int,
@@ -126,7 +125,7 @@ internal fun runProxyServerLatencyTest(
 
         val concurrency = when (mode) {
             ProxyServerLatencyTestMode.TcpConnect -> TcpLatencyTestConcurrency
-            ProxyServerLatencyTestMode.RealConnection -> RealConnectionLatencyTestConcurrency
+            ProxyServerLatencyTestMode.RealConnection -> stateSnapshot.connectionTestConcurrent
         }
         val semaphore = Semaphore(concurrency)
 

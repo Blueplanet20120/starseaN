@@ -316,6 +316,7 @@ private fun SettingsContent(
                     },
                     onOpenMuxSettings = { sheetState.openMuxSettings(appState) },
                     onOpenFragmentSettings = { sheetState.openFragmentSettings(appState) },
+                    onOpenProbeSettings = { sheetState.openProbeSettings(appState) },
                     onCoreLogLevelChange = { index -> updateAppState { state -> state.copy(coreLogLevel = index) } },
                     onEnableAccessLogChange = { enabled ->
                         updateAppState { state -> state.copy(enableAccessLog = enabled) }

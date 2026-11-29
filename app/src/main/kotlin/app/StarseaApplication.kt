@@ -29,6 +29,7 @@ import engine.vpn.VpnSession
 import app.effects.RunningConfigurationApplier
 import app.effects.synchronizeProxyStatus
 import features.logs.AndroidAppLogger
+import engine.xray.hasChangedSubscriptionProxyChainPlan
 import features.proxy.server.model.isCompositeProxyServer
 import features.proxy.server.usecase.ProxyServiceResult
 import features.proxy.server.usecase.ProxyServiceUseCase
@@ -287,7 +288,8 @@ private fun AppState.isSubscriptionCommitChangingRuntimeFrom(previous: AppState)
     val priorSelected = previous.proxyServers.firstOrNull { server -> server.id == selectedProxyServerId }
     if (selected != priorSelected) return true
     // Chains and strategy groups resolve their members from the whole server list.
-    return selected?.server?.isCompositeProxyServer() == true && proxyServers != previous.proxyServers
+    if (selected?.server?.isCompositeProxyServer() == true && proxyServers != previous.proxyServers) return true
+    return selected != null && hasChangedSubscriptionProxyChainPlan(previous, selected)
 }
 
 private const val RunningConfigurationLogTag = "RunningConfiguration"
