@@ -144,7 +144,7 @@ int starsead_matcher_process_spec(
         starsead_process_inherit_fd(spec, policy_fd, 3) != 0) goto invalid;
     spec->uid = 0U;
     spec->gid = 0U;
-    spec->output_mode = STARSEAD_PROCESS_OUTPUT_DISCARD;
+    spec->output_mode = STARSEAD_PROCESS_OUTPUT_CAPTURE;
     spec->unlimited_locked_memory = true;
     if (config->direct_cidrs != NULL &&
         (starsead_process_inherit_fd(spec, direct_ipv4_fd, 4) != 0 ||

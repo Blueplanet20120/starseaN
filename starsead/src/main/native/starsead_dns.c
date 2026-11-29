@@ -133,6 +133,25 @@ int starsead_dns_command(struct starsead_dns_client *client, uint16_t opcode,
     client->result = 0;
     return 0;
 }
+#if defined(__linux__) || defined(__ANDROID__)
+static int dns_connect(bool *pending) {
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    struct sockaddr_un address = {.sun_family = AF_UNIX};
+    const char name[] = "\0asterisk.enhance.dns";
+    memcpy(address.sun_path, name, sizeof(name) - 1);
+    int result = connect(
+        fd, (struct sockaddr *)&address, offsetof(struct sockaddr_un, sun_path) + sizeof(name) - 1);
+    if (result < 0 && errno != EINPROGRESS) {
+        int error = errno;
+        close(fd);
+        errno = error;
+        return -1;
+    }
+    if (pending != NULL) *pending = result < 0;
+    return fd;
+}
+#endif
 int starsead_dns_begin(struct starsead_dns_client *client, uint64_t instance, uint64_t cycle,
     uint64_t generation, uint64_t now) {
     starsead_dns_close(client);
@@ -143,14 +162,8 @@ int starsead_dns_begin(struct starsead_dns_client *client, uint64_t instance, ui
         .cycle_id = cycle,
         .generation = generation};
 #if defined(__linux__) || defined(__ANDROID__)
-    client->fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-    struct sockaddr_un address = {.sun_family = AF_UNIX};
-    const char name[] = "\0asterisk.enhance.dns";
-    memcpy(address.sun_path, name, sizeof(name) - 1);
-    if (client->fd < 0 ||
-        (connect(client->fd, (struct sockaddr *)&address,
-             offsetof(struct sockaddr_un, sun_path) + sizeof(name) - 1) != 0 &&
-            errno != EINPROGRESS)) {
+    client->fd = dns_connect(NULL);
+    if (client->fd < 0) {
         int saved_errno = errno;
         char reason[128];
         snprintf(reason, sizeof(reason), "companion unavailable: errno=%d (%s)", saved_errno,
@@ -434,17 +447,23 @@ io_error: {
 #endif
 }
 
-/* One-shot read-only bridge. No supervisor/config/log/state/network initialization. */
+/* One-shot read-only broker probe for INFO. */
 #if defined(__linux__) || defined(__ANDROID__)
-static int info_transfer(
-    int fd, unsigned char *bytes, size_t length, bool sending, uint64_t deadline) {
-    while (length) {
+static bool dns_probe_ready(int fd, short events, uint64_t deadline) {
+    for (;;) {
         uint64_t now = starsead_dns_monotime();
-        if (now >= deadline) return -1;
-        struct pollfd event = {.fd = fd, .events = sending ? POLLOUT : POLLIN};
+        if (now >= deadline) return false;
+        struct pollfd event = {.fd = fd, .events = events};
         int ready = poll(&event, 1, (int)(deadline - now));
         if (ready < 0 && errno == EINTR) continue;
-        if (ready <= 0) return -1;
+        return ready > 0;
+    }
+}
+
+static int dns_probe_transfer(
+    int fd, unsigned char *bytes, size_t length, bool sending, uint64_t deadline) {
+    while (length) {
+        if (!dns_probe_ready(fd, sending ? POLLOUT : POLLIN, deadline)) return -1;
         ssize_t count = sending ? send(fd, bytes, length, MSG_DONTWAIT | MSG_NOSIGNAL)
                                 : recv(fd, bytes, length, MSG_DONTWAIT);
         if (count < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) continue;
@@ -454,6 +473,26 @@ static int info_transfer(
     }
     return starsead_dns_monotime() < deadline ? 0 : -1;
 }
+
+static int dns_probe_connect(uint64_t deadline) {
+    bool pending = false;
+    int fd = dns_connect(&pending);
+    if (fd < 0) return -1;
+    int error = 0;
+    socklen_t error_size = sizeof(error);
+    if (!pending ||
+        (dns_probe_ready(fd, POLLOUT, deadline) &&
+            !getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &error_size) && error == 0)) {
+        struct ucred peer;
+        socklen_t size = sizeof(peer);
+        if (!getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &size) && size == sizeof(peer) &&
+            peer.uid == 0 && peer.pid > 1)
+            return fd;
+    }
+    close(fd);
+    return -1;
+}
+
 #endif
 int starsead_dns_info(void) {
 #if defined(__linux__) || defined(__ANDROID__)
@@ -461,44 +500,33 @@ int starsead_dns_info(void) {
         puts("AE_ROOT_DENIED");
         return 0;
     }
-    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-    struct sockaddr_un address = {.sun_family = AF_UNIX};
-    const char name[] = "\0asterisk.enhance.dns";
-    memcpy(address.sun_path, name, sizeof(name) - 1);
+    const uint64_t deadline = starsead_dns_monotime() + STARSEAD_DNS_COMMAND_TIMEOUT_MILLIS;
+    const int fd = dns_probe_connect(deadline);
     bool valid = false;
     unsigned char frame[STARSEAD_DNS_HEADER_SIZE + 512] = {0};
-    const uint64_t deadline = starsead_dns_monotime() + STARSEAD_DNS_COMMAND_TIMEOUT_MILLIS;
-    if (fd >= 0 &&
-        (connect(fd, (struct sockaddr *)&address,
-             offsetof(struct sockaddr_un, sun_path) + sizeof(name) - 1) == 0 ||
-            errno == EINPROGRESS)) {
-        struct ucred peer;
-        socklen_t size = sizeof(peer);
-        if (!getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &size) && size == sizeof(peer) &&
-            peer.uid == 0 && peer.pid > 1) {
-            dns_write_le(frame, STARSEAD_DNS_FRAME_MAGIC, 4);
-            dns_write_le(frame + 4, STARSEAD_DNS_FRAME_VERSION, 2);
-            dns_write_le(frame + 6, STARSEAD_DNS_OP_INFO, 2);
-            dns_write_le(frame + 12, 1, 4);
-            if (!info_transfer(fd, frame, STARSEAD_DNS_HEADER_SIZE, true, deadline) &&
-                !info_transfer(fd, frame, STARSEAD_DNS_HEADER_SIZE, false, deadline)) {
-                size_t length = (size_t)dns_read_le(frame + 8, 4);
-                if (dns_read_le(frame, 4) == STARSEAD_DNS_FRAME_MAGIC &&
-                    dns_read_le(frame + 4, 2) == STARSEAD_DNS_FRAME_VERSION &&
-                    dns_read_le(frame + 6, 2) == STARSEAD_DNS_OP_INFO_RESPONSE &&
-                    dns_read_le(frame + 12, 4) == 1 && !dns_read_le(frame + 16, 8) &&
-                    !dns_read_le(frame + 24, 8) && !dns_read_le(frame + 32, 8) && length > 0 &&
-                    length <= 512 &&
-                    !info_transfer(
-                        fd, frame + STARSEAD_DNS_HEADER_SIZE, length, false, deadline)) {
-                    valid = length >= 10 &&
-                        !memcmp(frame + STARSEAD_DNS_HEADER_SIZE, "AE_INFO 1\n", 10) &&
-                        frame[STARSEAD_DNS_HEADER_SIZE - 1 + length] == '\n';
-                    for (size_t i = STARSEAD_DNS_HEADER_SIZE;
-                        valid && i < STARSEAD_DNS_HEADER_SIZE + length; ++i)
-                        if (frame[i] != '\n' && (frame[i] < 32 || frame[i] > 126)) valid = false;
-                    if (valid) fwrite(frame + STARSEAD_DNS_HEADER_SIZE, 1, length, stdout);
-                }
+    if (fd >= 0) {
+        dns_write_le(frame, STARSEAD_DNS_FRAME_MAGIC, 4);
+        dns_write_le(frame + 4, STARSEAD_DNS_FRAME_VERSION, 2);
+        dns_write_le(frame + 6, STARSEAD_DNS_OP_INFO, 2);
+        dns_write_le(frame + 12, 1, 4);
+        if (!dns_probe_transfer(fd, frame, STARSEAD_DNS_HEADER_SIZE, true, deadline) &&
+            !dns_probe_transfer(fd, frame, STARSEAD_DNS_HEADER_SIZE, false, deadline)) {
+            size_t length = (size_t)dns_read_le(frame + 8, 4);
+            if (dns_read_le(frame, 4) == STARSEAD_DNS_FRAME_MAGIC &&
+                dns_read_le(frame + 4, 2) == STARSEAD_DNS_FRAME_VERSION &&
+                dns_read_le(frame + 6, 2) == STARSEAD_DNS_OP_INFO_RESPONSE &&
+                dns_read_le(frame + 12, 4) == 1 && !dns_read_le(frame + 16, 8) &&
+                !dns_read_le(frame + 24, 8) && !dns_read_le(frame + 32, 8) && length > 0 &&
+                length <= 512 &&
+                !dns_probe_transfer(
+                    fd, frame + STARSEAD_DNS_HEADER_SIZE, length, false, deadline)) {
+                valid = length >= 10 &&
+                    !memcmp(frame + STARSEAD_DNS_HEADER_SIZE, "AE_INFO 1\n", 10) &&
+                    frame[STARSEAD_DNS_HEADER_SIZE - 1 + length] == '\n';
+                for (size_t i = STARSEAD_DNS_HEADER_SIZE;
+                     valid && i < STARSEAD_DNS_HEADER_SIZE + length; ++i)
+                    if (frame[i] != '\n' && (frame[i] < 32 || frame[i] > 126)) valid = false;
+                if (valid) fwrite(frame + STARSEAD_DNS_HEADER_SIZE, 1, length, stdout);
             }
         }
     }
