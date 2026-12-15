@@ -508,6 +508,8 @@ int starsead_json_parse(const char *, size_t, struct starsead_json_document *, c
 void starsead_json_document_destroy(struct starsead_json_document *);
 bool starsead_interface_selector_valid(const char *);
 bool starsead_interface_matches_selector(const char *, const char *);
+bool starsead_interface_name_valid(const char *);
+bool starsead_interface_base_name(const char *, char [STARSEAD_MAX_INTERFACE_NAME]);
 int starsead_config_parse(const char *, size_t, struct starsead_config *, char *, size_t);
 int starsead_config_load_direct_cidrs(
     struct starsead_config *, const char *, size_t, const char *, size_t);

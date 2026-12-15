@@ -99,38 +99,76 @@ int starsead_supervisor_effect_open_network(void *opaque) {
     return starsead_supervisor_sync_ipv6_guard(system);
 }
 
-int starsead_supervisor_collect_local_address_set(
-    struct starsead_system_supervisor *system,
-    int family,
-    struct starsead_address_set *set) {
+static int system_getifaddrs(struct ifaddrs **addresses, char *error, size_t error_size) {
+    for (unsigned attempt = 1U; ; ++attempt) {
+        if (getifaddrs(addresses) == 0) return 0;
+        int saved = errno;
+        if (attempt >= 3U || (saved != EINTR && saved != EAGAIN && saved != ENOBUFS)) {
+            starsead_error_format(error, error_size, "getifaddrs failed: errno=%d (%s) attempts=%u",
+                saved, strerror(saved), attempt);
+            return -1;
+        }
+        if (saved != EINTR) {
+            const struct timespec delay = {.tv_nsec = 10000000L};
+            (void)nanosleep(&delay, NULL);
+        }
+    }
+}
+
+static int system_collect_local_address_set(
+    struct starsead_system_supervisor *system, int family,
+    struct starsead_address_set *set, char *error, size_t error_size) {
     struct ifaddrs *addresses = NULL;
-    if (getifaddrs(&addresses) != 0) return -1;
-    struct starsead_interface_address candidates[STARSEAD_MAX_ADDRESSES];
-    size_t count = 0U;
+    if (system_getifaddrs(&addresses, error, error_size) != 0) return -1;
     int native_family = family == STARSEAD_ADDRESS_IPV4 ? AF_INET : AF_INET6;
+    // Only the filtered, unique addresses are subject to STARSEAD_MAX_ADDRESSES.
+    size_t count = 0U;
+    for (const struct ifaddrs *entry = addresses; entry != NULL; entry = entry->ifa_next) {
+        if (entry->ifa_addr != NULL && entry->ifa_name != NULL &&
+            entry->ifa_addr->sa_family == native_family) ++count;
+    }
+    struct starsead_interface_address *candidates = count == 0U ? NULL :
+        calloc(count, sizeof(*candidates));
+    int result = -1;
+    if (count != 0U && candidates == NULL) {
+        starsead_error_copy(error, error_size, "local address candidate allocation failed");
+        goto done;
+    }
+    size_t index = 0U;
     for (const struct ifaddrs *entry = addresses; entry != NULL; entry = entry->ifa_next) {
         if (entry->ifa_addr == NULL || entry->ifa_name == NULL ||
             entry->ifa_addr->sa_family != native_family) continue;
-        if (count >= STARSEAD_MAX_ADDRESSES) {
-            freeifaddrs(addresses);
-            return -1;
+        struct starsead_interface_address *candidate = &candidates[index++];
+        if (starsead_copy_string(candidate->interface_name,
+                sizeof(candidate->interface_name), entry->ifa_name) != 0) {
+            starsead_error_copy(error, error_size, "missing or oversized local interface name");
+            goto done;
         }
         const void *raw = native_family == AF_INET
             ? (const void *)&((const struct sockaddr_in *)entry->ifa_addr)->sin_addr
             : (const void *)&((const struct sockaddr_in6 *)entry->ifa_addr)->sin6_addr;
-        if (snprintf(candidates[count].interface_name,
-                sizeof(candidates[count].interface_name), "%s", entry->ifa_name) <= 0 ||
-            inet_ntop(native_family, raw, candidates[count].address,
-                sizeof(candidates[count].address)) == NULL) {
-            freeifaddrs(addresses);
-            return -1;
+        if (inet_ntop(native_family, raw, candidate->address, sizeof(candidate->address)) == NULL) {
+            starsead_error_format(error, error_size, "inet_ntop failed: errno=%d", errno);
+            goto done;
         }
-        ++count;
     }
+    result = starsead_local_address_set_build(&system->loaded_config.config,
+        family, candidates, count, set, error, error_size) == 0 ? 0 : -1;
+done:
+    free(candidates);
     freeifaddrs(addresses);
+    return result;
+}
+
+int starsead_supervisor_collect_local_address_set(
+    struct starsead_system_supervisor *system, int family, struct starsead_address_set *set) {
     char error[128U];
-    return starsead_local_address_set_build(&system->loaded_config.config,
-        family, candidates, count, set, error, sizeof(error)) == 0 ? 0 : -1;
+    if (system_collect_local_address_set(system, family, set, error, sizeof(error)) == 0) return 0;
+    char message[224U];
+    starsead_error_format(message, sizeof(message), "local address collection failed: family=%s detail=%s",
+        family == STARSEAD_ADDRESS_IPV4 ? "ipv4" : "ipv6", error);
+    starsead_supervisor_log_failure(system, STARSEAD_COMPONENT_NETWORK, message);
+    return -1;
 }
 
 static bool system_uses_iptables_local_bypass(
@@ -311,8 +349,8 @@ int starsead_supervisor_reconcile_b2s_local_maps(
     uint64_t object_id = starsead_supervisor_verified_pin_id(
         system, STARSEAD_PIN_BPF2SOCKS_LOCAL_ADDRESS_V4);
     if (path == NULL || object_id == 0U ||
-        starsead_supervisor_collect_local_address_set(
-            system, STARSEAD_ADDRESS_IPV4, &addresses) != 0 ||
+        system_collect_local_address_set(system, STARSEAD_ADDRESS_IPV4,
+            &addresses, error, sizeof(error)) != 0 ||
         starsead_bpf_local_map_reconcile(backend, path, object_id,
             &addresses, error, sizeof(error)) != 0) goto failed;
     if (!system->loaded_config.config.enable_ipv6) return 0;
@@ -321,7 +359,8 @@ int starsead_supervisor_reconcile_b2s_local_maps(
     object_id = starsead_supervisor_verified_pin_id(
         system, STARSEAD_PIN_BPF2SOCKS_LOCAL_ADDRESS_V6);
     if (path != NULL && object_id != 0U &&
-        starsead_supervisor_collect_local_address_set(system, STARSEAD_ADDRESS_IPV6, &addresses) == 0 &&
+        system_collect_local_address_set(system, STARSEAD_ADDRESS_IPV6,
+            &addresses, error, sizeof(error)) == 0 &&
         starsead_bpf_local_map_reconcile(backend, path, object_id,
             &addresses, error, sizeof(error)) == 0) return 0;
 
@@ -540,16 +579,21 @@ int starsead_supervisor_reconcile_hotspot_tc(struct starsead_system_supervisor *
     if (!bpf2socks) return 0;
     system_forget_gone_hotspot_sysctls(system);
     struct ifaddrs *addresses = NULL;
-    if (getifaddrs(&addresses) != 0) return -1;
+    char error[128U];
+    if (system_getifaddrs(&addresses, error, sizeof(error)) != 0) {
+        starsead_supervisor_log_failure(system, STARSEAD_COMPONENT_NETWORK, error);
+        return -1;
+    }
     char handled[STARSEAD_MAX_ADDRESSES][STARSEAD_MAX_INTERFACE_NAME];
     size_t handled_count = 0U;
     int result = 0;
     for (const struct ifaddrs *entry = addresses; entry != NULL; entry = entry->ifa_next) {
-        if (entry->ifa_name == NULL || !system_hotspot_interface_selected(
-                &system->loaded_config.config, entry->ifa_name)) continue;
+        char name[STARSEAD_MAX_INTERFACE_NAME];
+        if (!starsead_interface_base_name(entry->ifa_name, name) ||
+            !system_hotspot_interface_selected(&system->loaded_config.config, name)) continue;
         bool duplicate = false;
         for (size_t index = 0U; index < handled_count; ++index) {
-            if (strcmp(handled[index], entry->ifa_name) == 0) duplicate = true;
+            if (strcmp(handled[index], name) == 0) duplicate = true;
         }
         if (duplicate) continue;
         if (handled_count >= STARSEAD_MAX_ADDRESSES) {
@@ -557,12 +601,11 @@ int starsead_supervisor_reconcile_hotspot_tc(struct starsead_system_supervisor *
             break;
         }
         uint32_t interface_index = 0U;
-        int found = system_interface_index(entry->ifa_name, &interface_index);
+        int found = system_interface_index(name, &interface_index);
         if (found == 1) continue;
-        if (found != 0 || snprintf(handled[handled_count],
-                sizeof(handled[handled_count]), "%s", entry->ifa_name) <= 0 ||
-            system_reconcile_hotspot_tc_interface(
-                system, entry->ifa_name, interface_index) != 0) {
+        if (found != 0 || starsead_copy_string(handled[handled_count],
+                sizeof(handled[handled_count]), name) != 0 ||
+            system_reconcile_hotspot_tc_interface(system, name, interface_index) != 0) {
             result = -1;
             break;
         }

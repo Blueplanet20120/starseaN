@@ -38,7 +38,7 @@ internal fun IgnoredInterfacesBottomSheet(
             TextButton(
                 text = stringResource(R.string.settings_save_and_apply),
                 onClick = { onSave(selectedInterfaces.sanitizeIgnoredInterfaceSelectors()) },
-                enabled = !editorPending,
+                enabled = !editorPending && selectedInterfaces.all(::isIgnoredInterfaceSelector),
             )
         },
         onDismissRequest = onDismissRequest,

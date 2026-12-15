@@ -203,7 +203,7 @@
     <string name="settings_ignored_interfaces_none">Not selected</string>
     <string name="settings_ignored_interfaces_selected">Selected: {interfaces}</string>
     <string name="settings_ignored_interfaces_empty">No ignored interfaces configured</string>
-    <string name="settings_ignored_interfaces_invalid">Use 1–15 letters, digits, _, . or -. A single + is allowed only at the end.</string>
+    <string name="settings_ignored_interfaces_invalid">Use 1–15 UTF-8 bytes. Avoid spaces, control characters, slashes, quotes and backslashes. Enter a name before +.</string>
     <string name="settings_private_addresses">Private addresses</string>
     <string name="settings_private_addresses_summary">Private addresses do not enter the proxy core. Add them below if needed</string>
     <string name="settings_private_addresses_none">Not configured</string>
@@ -556,9 +556,12 @@
     <string name="proxy_editor_masque_warp_settings">WARP settings (optional)</string>
     <string name="proxy_editor_mtu_optional">MTU (optional, default 1420)</string>
     <string name="proxy_editor_auth">Password (auth)</string>
+    <string name="proxy_editor_obfs_type">Obfuscation</string>
     <string name="proxy_editor_obfs_password">Obfs password</string>
+    <string name="proxy_editor_gecko_min_packet_size">Gecko minimum packet size (bytes)</string>
+    <string name="proxy_editor_gecko_max_packet_size">Gecko maximum packet size (bytes)</string>
     <string name="proxy_editor_mport">Hop ports (overrides server port)</string>
-    <string name="proxy_editor_mport_hop_interval">Port hop interval (seconds)</string>
+    <string name="proxy_editor_mport_hop_interval">Port hop interval (e.g. 10s or 5s-24s)</string>
     <string name="proxy_editor_down_bandwidth">Download bandwidth (supports k/m/g/t)</string>
     <string name="proxy_editor_up_bandwidth">Upload bandwidth (supports k/m/g/t)</string>
     <string name="proxy_editor_certificate_fingerprint">Certificate fingerprint (SHA-256)</string>
@@ -643,9 +646,10 @@
     <string name="proxy_validation_path_must_start_with_slash">Path must start with /</string>
     <string name="proxy_validation_unsupported_alpn">Unsupported ALPN: {value}</string>
     <string name="proxy_validation_chain_proxy_member_count_invalid">Proxy chain requires at least two members</string>
-    <string name="proxy_validation_hysteria_obfs_type_required">Obfs type is required when obfs password is set</string>
-    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 obfs only supports salamander</string>
-    <string name="proxy_validation_port_hopping_interval_number_required">Port hopping interval must be a number</string>
+    <string name="proxy_validation_hysteria_gecko_packet_size_invalid">Gecko packet sizes must be between 1 and 2048 bytes. The minimum cannot exceed the maximum.</string>
+    <string name="proxy_validation_hysteria_obfs_password_too_short">The obfuscation password must be at least 4 bytes long</string>
+    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 supports Salamander and Gecko obfuscation</string>
+    <string name="proxy_validation_port_hopping_interval_number_required">Enter whole seconds or an ascending range, e.g. 10s or 5s-24s</string>
     <string name="proxy_validation_port_hopping_interval_too_small">Port hopping interval must be at least 5 seconds</string>
     <string name="proxy_validation_shadowsocks_2022_key_base64_invalid">Shadowsocks 2022 key must be base64</string>
     <string name="proxy_validation_shadowsocks_2022_key_length_invalid">Invalid Shadowsocks 2022 key length. Decoded length must be {lengths} bytes</string>

@@ -194,7 +194,7 @@
     <string name="settings_ignored_interfaces_none">Chưa chọn</string>
     <string name="settings_ignored_interfaces_selected">Đã chọn: {interfaces}</string>
     <string name="settings_ignored_interfaces_empty">Chưa cấu hình giao diện bỏ qua</string>
-    <string name="settings_ignored_interfaces_invalid">Vui lòng dùng 1–15 chữ cái, số, _, . hoặc -. Dấu + chỉ được xuất hiện một lần và phải ở cuối.</string>
+    <string name="settings_ignored_interfaces_invalid">Dùng 1–15 byte UTF-8. Không dùng khoảng trắng, ký tự điều khiển, dấu gạch chéo, dấu nháy hoặc dấu gạch chéo ngược. Phải có tên trước dấu +.</string>
     <string name="settings_private_addresses">Cài đặt địa chỉ riêng tư</string>
     <string name="settings_private_addresses_summary">Địa chỉ riêng tư sẽ không đi qua lõi proxy, nếu cần vui lòng thêm bên dưới</string>
     <string name="settings_private_addresses_none">Chưa cấu hình</string>
@@ -507,9 +507,12 @@
     <string name="proxy_editor_local_address_optional">Địa chỉ cục bộ (tùy chọn IPv4/IPv6, cách nhau bằng dấu phẩy)</string>
     <string name="proxy_editor_mtu_optional">MTU (tùy chọn, mặc định 1420)</string>
     <string name="proxy_editor_auth">Mật khẩu (auth)</string>
+    <string name="proxy_editor_obfs_type">Loại obfuscate</string>
     <string name="proxy_editor_obfs_password">Mật khẩu obfuscate</string>
+    <string name="proxy_editor_gecko_min_packet_size">Kích thước gói Gecko nhỏ nhất (byte)</string>
+    <string name="proxy_editor_gecko_max_packet_size">Kích thước gói Gecko lớn nhất (byte)</string>
     <string name="proxy_editor_mport">Cổng nhảy (sẽ ghi đè cổng máy chủ)</string>
-    <string name="proxy_editor_mport_hop_interval">Khoảng cách nhảy cổng (giây)</string>
+    <string name="proxy_editor_mport_hop_interval">Khoảng cách nhảy cổng (ví dụ 10s hoặc 5s-24s)</string>
     <string name="proxy_editor_down_bandwidth">Băng thông chiều xuống (đơn vị hỗ trợ k/m/g/t)</string>
     <string name="proxy_editor_up_bandwidth">Băng thông chiều lên (đơn vị hỗ trợ k/m/g/t)</string>
     <string name="proxy_editor_certificate_fingerprint">Dấu vân tay chứng chỉ (SHA-256)</string>
@@ -587,9 +590,10 @@
     <string name="proxy_validation_path_must_start_with_slash">Đường dẫn phải bắt đầu bằng /</string>
     <string name="proxy_validation_unsupported_alpn">ALPN không được hỗ trợ: {value}</string>
     <string name="proxy_validation_chain_proxy_member_count_invalid">Chuỗi proxy cần ít nhất hai thành viên</string>
-    <string name="proxy_validation_hysteria_obfs_type_required">Phải điền loại obfuscate khi đặt mật khẩu obfuscate</string>
-    <string name="proxy_validation_hysteria_obfs_unsupported">Obfuscate Hysteria2 chỉ hỗ trợ salamander</string>
-    <string name="proxy_validation_port_hopping_interval_number_required">Khoảng cách nhảy cổng phải là số</string>
+    <string name="proxy_validation_hysteria_gecko_packet_size_invalid">Kích thước gói Gecko phải từ 1 đến 2048 byte, giá trị nhỏ nhất không được lớn hơn giá trị lớn nhất</string>
+    <string name="proxy_validation_hysteria_obfs_password_too_short">Mật khẩu obfuscate phải dài ít nhất 4 byte</string>
+    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 hỗ trợ obfuscate Salamander và Gecko</string>
+    <string name="proxy_validation_port_hopping_interval_number_required">Nhập số giây nguyên hoặc một khoảng tăng dần, ví dụ 10s hoặc 5s-24s</string>
     <string name="proxy_validation_port_hopping_interval_too_small">Khoảng cách nhảy cổng tối thiểu là 5 giây</string>
     <string name="proxy_validation_shadowsocks_2022_key_base64_invalid">Khóa Shadowsocks 2022 phải là base64</string>
     <string name="proxy_validation_shadowsocks_2022_key_length_invalid">Độ dài khóa Shadowsocks 2022 không hợp lệ, sau khi giải mã phải có độ dài {lengths} byte</string>

@@ -154,7 +154,7 @@
     <string name="settings_ignored_interfaces_none">Не выбрано</string>
     <string name="settings_ignored_interfaces_selected">Выбрано: {interfaces}</string>
     <string name="settings_ignored_interfaces_empty">Игнорируемые интерфейсы не настроены</string>
-    <string name="settings_ignored_interfaces_invalid">Используйте 1–15 букв, цифр или символов _, . и -. Один знак + допускается только в конце.</string>
+    <string name="settings_ignored_interfaces_invalid">Используйте 1–15 байт UTF-8. Нельзя использовать пробелы, управляющие символы, слэши, кавычки и обратные слэши. Перед + должно быть имя.</string>
     <string name="settings_private_addresses">Приватные адреса</string>
     <string name="settings_private_addresses_summary">Трафик приватных адресов не направляется в ядро прокси. Вы можете настроить их ниже</string>
     <string name="settings_private_addresses_none">Не сконфигурировано</string>
@@ -458,9 +458,12 @@
     <string name="proxy_editor_local_address_optional">Локальный адрес (опционально IPv4/IPv6, через запятую)</string>
     <string name="proxy_editor_mtu_optional">MTU (опционально, по умолчанию 1420)</string>
     <string name="proxy_editor_auth">Аутентификация (auth/пароль)</string>
+    <string name="proxy_editor_obfs_type">Обфускация</string>
     <string name="proxy_editor_obfs_password">Пароль маскировки (Obfs password)</string>
+    <string name="proxy_editor_gecko_min_packet_size">Минимальный размер пакета Gecko (байт)</string>
+    <string name="proxy_editor_gecko_max_packet_size">Максимальный размер пакета Gecko (байт)</string>
     <string name="proxy_editor_mport">Порты перескока (Переопределяют порт сервера)</string>
-    <string name="proxy_editor_mport_hop_interval">Интервал перескока портов (в секундах)</string>
+    <string name="proxy_editor_mport_hop_interval">Интервал перескока портов (например, 10s или 5s-24s)</string>
     <string name="proxy_editor_down_bandwidth">Входящая пропускная способность (поддерживает k/m/g/t)</string>
     <string name="proxy_editor_up_bandwidth">Исходящая пропускная способность (поддерживает k/m/g/t)</string>
     <string name="proxy_editor_certificate_fingerprint">Отпечаток сертификата (SHA-256)</string>
@@ -538,9 +541,10 @@
     <string name="proxy_validation_path_must_start_with_slash">Путь (Path) должен начинаться со знака косой черты /</string>
     <string name="proxy_validation_unsupported_alpn">Неподдерживаемый тип ALPN: {value}</string>
     <string name="proxy_validation_chain_proxy_member_count_invalid">Цепочка прокси должна состоять как минимум из двух участников</string>
-    <string name="proxy_validation_hysteria_obfs_type_required">Тип обфускации (obfs type) обязателен, если задан пароль маскировки</string>
-    <string name="proxy_validation_hysteria_obfs_unsupported">Обфускация Hysteria2 поддерживает только алгоритм salamander</string>
-    <string name="proxy_validation_port_hopping_interval_number_required">Интервал перескока портов должен быть числом</string>
+    <string name="proxy_validation_hysteria_gecko_packet_size_invalid">Размер пакета Gecko должен быть от 1 до 2048 байт, минимум не может превышать максимум</string>
+    <string name="proxy_validation_hysteria_obfs_password_too_short">Пароль обфускации должен быть не короче 4 байт</string>
+    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 поддерживает обфускацию Salamander и Gecko</string>
+    <string name="proxy_validation_port_hopping_interval_number_required">Введите целые секунды или возрастающий диапазон, например 10s или 5s-24s</string>
     <string name="proxy_validation_port_hopping_interval_too_small">Интервал перескока портов должен составлять не менее 5 секунд</string>
     <string name="proxy_validation_shadowsocks_2022_key_base64_invalid">Ключ Shadowsocks 2022 должен быть закодирован в base64</string>
     <string name="proxy_validation_shadowsocks_2022_key_length_invalid">Неверная длина ключа Shadowsocks 2022. Длина после декодирования должна составлять {lengths} байт</string>

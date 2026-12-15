@@ -203,7 +203,7 @@
     <string name="settings_ignored_interfaces_none">未选择</string>
     <string name="settings_ignored_interfaces_selected">已选择：{interfaces}</string>
     <string name="settings_ignored_interfaces_empty">尚未配置忽略接口</string>
-    <string name="settings_ignored_interfaces_invalid">请使用 1–15 个字母、数字、_、. 或 -。+ 仅可出现一次且必须位于末尾。</string>
+    <string name="settings_ignored_interfaces_invalid">请输入 1–15 个 UTF-8 字节，不能包含空格、控制字符、斜杠、引号或反斜杠。使用 + 匹配前缀时，前面需要有名称。</string>
     <string name="settings_private_addresses">私有地址设置</string>
     <string name="settings_private_addresses_summary">私有地址不会进入代理核心，若需要请添加到下方</string>
     <string name="settings_private_addresses_none">未配置</string>
@@ -556,9 +556,12 @@
     <string name="proxy_editor_masque_warp_settings">WARP 设置（可选）</string>
     <string name="proxy_editor_mtu_optional">MTU（可选，默认 1420）</string>
     <string name="proxy_editor_auth">密码（auth）</string>
+    <string name="proxy_editor_obfs_type">混淆类型</string>
     <string name="proxy_editor_obfs_password">混淆密码</string>
+    <string name="proxy_editor_gecko_min_packet_size">Gecko 最小数据包大小（字节）</string>
+    <string name="proxy_editor_gecko_max_packet_size">Gecko 最大数据包大小（字节）</string>
     <string name="proxy_editor_mport">跳跃端口（会覆盖服务器端口）</string>
-    <string name="proxy_editor_mport_hop_interval">端口跳跃间隔（秒）</string>
+    <string name="proxy_editor_mport_hop_interval">端口跳跃间隔（如 10s 或 5s-24s）</string>
     <string name="proxy_editor_down_bandwidth">带宽下行（支持的单位 k/m/g/t）</string>
     <string name="proxy_editor_up_bandwidth">带宽上行（支持的单位 k/m/g/t）</string>
     <string name="proxy_editor_certificate_fingerprint">证书指纹（SHA-256）</string>
@@ -643,9 +646,10 @@
     <string name="proxy_validation_path_must_start_with_slash">路径必须以 / 开头</string>
     <string name="proxy_validation_unsupported_alpn">不支持的 ALPN：{value}</string>
     <string name="proxy_validation_chain_proxy_member_count_invalid">代理链至少需要两个成员</string>
-    <string name="proxy_validation_hysteria_obfs_type_required">设置混淆密码时必须填写混淆类型</string>
-    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 混淆仅支持 salamander</string>
-    <string name="proxy_validation_port_hopping_interval_number_required">端口跳跃间隔必须是数字</string>
+    <string name="proxy_validation_hysteria_gecko_packet_size_invalid">Gecko 数据包大小须在 1 到 2048 字节之间，最小值不能大于最大值</string>
+    <string name="proxy_validation_hysteria_obfs_password_too_short">混淆密码至少需要 4 个字节</string>
+    <string name="proxy_validation_hysteria_obfs_unsupported">Hysteria2 仅支持 Salamander 和 Gecko 混淆</string>
+    <string name="proxy_validation_port_hopping_interval_number_required">请输入整数秒数或从小到大的区间，如 10s 或 5s-24s</string>
     <string name="proxy_validation_port_hopping_interval_too_small">端口跳跃间隔至少为 5 秒</string>
     <string name="proxy_validation_shadowsocks_2022_key_base64_invalid">Shadowsocks 2022 密钥必须是 base64</string>
     <string name="proxy_validation_shadowsocks_2022_key_length_invalid">Shadowsocks 2022 密钥长度无效，解码后长度必须为 {lengths} 字节</string>
