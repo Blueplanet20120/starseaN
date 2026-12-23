@@ -41,6 +41,7 @@ internal object AppScanner {
         "com.android.vending",
         "com.microsoft",
         "com.apple",
+        "com.openai.chatgpt",
         "com.zhiliaoapp.musically", // TikTok: banned in mainland China.
         "com.android.providers.downloads", // System download manager; may embed Chinese SDK.
     )
@@ -95,7 +96,8 @@ internal object AppScanner {
     )
 
     private val chinaAppRegex: Regex by lazy {
-        ("(" + CHINA_APP_PREFIX_LIST.joinToString("|").replace(".", "\\.") + ").*").toRegex()
+        val prefixes = CHINA_APP_PREFIX_LIST.joinToString("|", transform = Regex::escape)
+        Regex("""(?:$prefixes)(?:\..*)?""")
     }
 
     /**
@@ -164,8 +166,8 @@ internal object AppScanner {
                         continue
                     }
                     if (entry.size > LARGE_DEX_SIZE_BYTES) {
-                        Log.d(TAG, "Confirm $packageName due to large dex file")
-                        return true
+                        Log.d(TAG, "Skip large dex ${entry.name} in $packageName")
+                        continue
                     }
                     val input = BufferedInputStream(zip.getInputStream(entry), 65536)
                     val dexFile = try {
