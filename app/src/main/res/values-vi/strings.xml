@@ -179,7 +179,7 @@
     <string name="settings_tun_ipv4_cidr_invalid">IPv4 CIDR không hợp lệ</string>
     <string name="settings_tun_ipv6_cidr_invalid">IPv6 CIDR không hợp lệ</string>
     <string name="settings_bpf2socks_bridge_port">Cổng Bridge BPF2SOCKS</string>
-    <string name="settings_bpf2socks_socks5_port">Cổng SOCKS5</string>
+    <string name="settings_root_socks5_port">Cổng SOCKS5 nội bộ</string>
     <string name="settings_external_interfaces">Cài đặt chia sẻ điểm phát sóng</string>
     <string name="settings_external_interfaces_summary">Chọn loại chia sẻ điểm phát sóng cho phép lưu lượng vào từ bên ngoài</string>
     <string name="settings_external_interfaces_none">Chưa bật</string>
@@ -310,7 +310,6 @@
     <string name="settings_about_project">Về dự án và cập nhật</string>
     <string name="settings_open_source_licenses">Giấy phép mã nguồn mở</string>
     <string name="settings_transparent_proxy_port">Cổng proxy trong suốt</string>
-    <string name="settings_tun2socks_socks5_port">Cổng SOCKS5 TUN2SOCKS</string>
     <string name="settings_fake_dns_summary">Bật FakeDNS</string>
     <string name="settings_proxy_dns">DNS proxy</string>
     <string name="settings_proxy_dns_empty">Chưa thêm DNS proxy nào</string>

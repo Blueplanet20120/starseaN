@@ -268,7 +268,6 @@
     <string name="settings_about_project">О проекте и обновлениях</string>
     <string name="settings_open_source_licenses">Лицензии ПО с открытым исходным кодом</string>
     <string name="settings_transparent_proxy_port">Порт прозрачного прокси</string>
-    <string name="settings_tun2socks_socks5_port">Порт TUN2SOCKS SOCKS5</string>
     <string name="settings_fake_dns_summary">Включить подмену адресов FakeDNS</string>
     <string name="settings_proxy_dns">DNS для прокси-серверов</string>
     <string name="settings_proxy_dns_empty">DNS для прокси не добавлен</string>
@@ -664,7 +663,7 @@
     <string name="settings_broadcast_control">Управление трансляциями</string>
     <string name="settings_broadcast_control_summary">Разрешить внешним трансляциям управлять службами приложения</string>
     <string name="settings_bpf2socks_bridge_port">Порт моста BPF2SOCKS</string>
-    <string name="settings_bpf2socks_socks5_port">Порт SOCKS5</string>
+    <string name="settings_root_socks5_port">Внутренний порт SOCKS5</string>
     <string name="settings_resource_file_update_queued">Добавлено в очередь обновления</string>
     <string name="settings_resource_file_updating">Обновление файла ресурсов</string>
     <string name="proxy_app_list_loading">Загрузка приложений…</string>
