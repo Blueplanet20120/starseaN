@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstdlib>
 #include <array>
+#include <algorithm>
 #include <cstring>
 #include <poll.h>
 #include <pthread.h>
@@ -16,11 +17,83 @@ namespace {
 pthread_mutex_t single_netd = PTHREAD_MUTEX_INITIALIZER;
 // First-frame budget for a newly accepted connection.
 constexpr uint64_t kPendingMilliseconds = 500;
+constexpr unsigned kAcceptRetryMs = 50, kMaxAcceptRetryMs = 1000;
+constexpr short kTerminal = POLLERR | POLLHUP | POLLNVAL;
+
+// Incremental framing in both directions. A partial header or body must
+// never prevent servicing INFO, pending peers or the other deadlines.
+struct Frame {
+    uint8_t bytes[AE_WIRE_HEADER_SIZE];
+    AeWireHeader header{};
+    std::vector<uint8_t> body;
+    size_t size = 0;
+    uint64_t deadline = UINT64_MAX;
+
+    void reset() {
+        size = 0;
+        deadline = UINT64_MAX;
+        body.clear();
+    }
+    bool complete() const {
+        return size == sizeof(bytes) + body.size();
+    }
+    bool receive(int fd, short events, bool request) {
+        if (!events)
+            return true;
+        const bool reading_header = size < sizeof(bytes);
+        const size_t offset = reading_header ? size : size - sizeof(bytes);
+        auto *target = reading_header ? bytes : body.data();
+        const size_t remaining = (reading_header ? sizeof(bytes) : body.size()) - offset;
+        const ssize_t n = recv(fd, target + offset, remaining, MSG_DONTWAIT);
+        if (n <= 0)
+            return n < 0 && !(events & kTerminal) &&
+                   (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR);
+        if (!size)
+            deadline = ae_now_ms() + AE_CONTROL_TIMEOUT_MILLISECONDS;
+        size += static_cast<size_t>(n);
+        if (size == sizeof(bytes)) {
+            if (!ae_wire_decode(bytes, sizeof(bytes), &header) ||
+                (request && header.opcode > AE_RELEASE))
+                return false;
+            body.resize(header.body_length);
+        }
+        return true;
+    }
+};
 struct Pending {
     int fd = -1;
     uint64_t deadline = 0;
     size_t size = 0;
     uint8_t header[AE_WIRE_HEADER_SIZE]{};
+
+    bool complete() const {
+        return size == sizeof(header);
+    }
+    bool receive(short events) {
+        if (complete())
+            return !events; // A queued HELLO expects no input before its reply.
+        // The poll snapshot may predate a queued header. At expiry always
+        // make one final nonblocking pass, even when another peer woke us.
+        if (!events && ae_now_ms() < deadline)
+            return true;
+        while (!complete()) {
+            const size_t target = size < 8 ? 8 : sizeof(header);
+            const ssize_t n = recv(fd, header + size, target - size, MSG_DONTWAIT);
+            if (n < 0 && errno == EINTR)
+                return true; // Preserve the absolute deadline for the next poll.
+            if (n <= 0)
+                return n < 0 && !(events & kTerminal) &&
+                       (errno == EAGAIN || errno == EWOULDBLOCK) && ae_now_ms() < deadline;
+            size += static_cast<size_t>(n);
+            if (size == 8) {
+                constexpr uint8_t info[] = {'A', 'E', 'N', '1', 1, 0, AE_INFO, 0};
+                constexpr uint8_t hello[] = {'A', 'E', 'N', '1', 1, 0, AE_HELLO, 0};
+                if (std::memcmp(header, info, 8) && std::memcmp(header, hello, 8))
+                    return false;
+            }
+        }
+        return true;
+    }
 };
 void close_pending(Pending &slot) {
     if (slot.fd >= 0)
@@ -59,13 +132,9 @@ void ae_broker_serve(int channel) {
     bool inflight = false;
     AeWireHeader request{};
     uint64_t inflight_deadline = 0;
-    // The next client request is assembled without blocking, within its own
-    // framing deadline, so a stalled partial frame never delays other work.
-    uint8_t client_header[AE_WIRE_HEADER_SIZE];
-    size_t client_size = 0;
-    AeWireHeader client_request{};
-    std::vector<uint8_t> client_body;
-    uint64_t client_deadline = 0;
+    Frame input, reply;
+    uint64_t accept_after = 0;
+    unsigned retry_ms = kAcceptRetryMs;
     // Set when the client slot frees up, so a waiting HELLO is served at once.
     bool revisit = false;
     // Drops only the control client. The private channel stays up; netd
@@ -74,9 +143,7 @@ void ae_broker_serve(int channel) {
         if (client >= 0)
             close(client);
         client = -1;
-        client_size = 0;
-        client_body.clear();
-        revisit = true;
+        input.reset();
         bool disconnect = true;
         uint64_t deadline = ae_now_ms() + AE_CONTROL_TIMEOUT_MILLISECONDS;
         return ae_envelope(channel, &connection, &disconnect, true, &deadline);
@@ -96,34 +163,42 @@ void ae_broker_serve(int channel) {
         for (;;) {
             std::array<pollfd, 11> events{};
             events[0] = {channel, POLLIN, 0};
-            events[1] = {listener, POLLIN, 0};
+            const uint64_t now = ae_now_ms();
+            const bool paused = now < accept_after;
+            events[1] = {paused ? -1 : listener, POLLIN, 0};
             events[2] = {inflight ? -1 : client, POLLIN, 0};
             for (size_t i = 0; i < pending.size(); ++i)
                 events[3 + i] = {pending[i].fd, POLLIN, 0};
-            uint64_t wake = inflight ? inflight_deadline : UINT64_MAX;
-            if (client >= 0 && client_size && client_deadline < wake)
-                wake = client_deadline;
+            uint64_t wake = std::min(input.deadline, reply.deadline);
+            if (inflight)
+                wake = std::min(wake, inflight_deadline);
+            if (paused)
+                wake = std::min(wake, accept_after);
             for (const auto &slot : pending)
                 if (slot.fd >= 0 && slot.deadline < wake)
                     wake = slot.deadline;
-            const uint64_t now = ae_now_ms();
             int timeout = -1;
             if (wake != UINT64_MAX)
                 timeout = wake > now ? static_cast<int>(wake - now) : 0;
             if (revisit)
                 timeout = 0;
-            revisit = false;
             const int count = poll(events.data(), events.size(), timeout);
             if (count < 0 && errno == EINTR)
                 continue;
             if (count < 0)
                 break;
-            if (events[0].revents) {
-                AeWireHeader frame{};
-                std::vector<uint8_t> payload;
-                const uint64_t deadline = ae_now_ms() + AE_CONTROL_TIMEOUT_MILLISECONDS;
-                if (!ae_read_frame(channel, &frame, &payload, deadline))
-                    break;
+            revisit = false;
+            if (events[1].revents & kTerminal)
+                break;
+            if (!reply.receive(channel, events[0].revents, false))
+                break;
+            const uint64_t deadline = inflight ? std::min(reply.deadline, inflight_deadline)
+                                               : reply.deadline;
+            if (deadline != UINT64_MAX && ae_now_ms() >= deadline)
+                break;
+            if (reply.complete()) {
+                const auto &frame = reply.header;
+                auto &payload = reply.body;
                 if (frame.opcode == AE_NETWORK_CHANGED) {
                     if (client >= 0 && !ae_write_frame(client, frame, payload, deadline) &&
                         !drop_client())
@@ -136,21 +211,29 @@ void ae_broker_serve(int channel) {
                         (frame.opcode != AE_ACK && frame.opcode != AE_ERROR &&
                          frame.opcode != AE_CAPABILITIES))
                         break;
+                    if (client >= 0 && !ae_write_frame(client, frame, payload, deadline)) {
+                        if (ae_now_ms() >= deadline || !drop_client())
+                            break;
+                    }
                     inflight = false;
-                    revisit = true;
-                    // A client dropped while waiting already sent its disconnect.
-                    if (client >= 0 && !ae_write_frame(client, frame, payload, deadline) &&
-                        !drop_client())
-                        break;
                 }
+                reply.reset();
             }
-            // Discard late replies by closing the private channel.
-            if (inflight && ae_now_ms() >= inflight_deadline)
-                break;
             if (events[1].revents & POLLIN) {
                 const int incoming =
                     accept4(listener, nullptr, nullptr, SOCK_CLOEXEC | SOCK_NONBLOCK);
-                if (incoming >= 0) {
+                if (incoming < 0) {
+                    if (errno == EMFILE || errno == ENFILE || errno == ENOMEM || errno == ENOBUFS) {
+                        // A queued connection keeps POLLIN asserted. Pause only
+                        // the listener and keep the current session responsive.
+                        accept_after = ae_now_ms() + retry_ms;
+                        retry_ms = std::min(2 * retry_ms, kMaxAcceptRetryMs);
+                    } else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR &&
+                               errno != ECONNABORTED) {
+                        break;
+                    }
+                } else {
+                    retry_ms = kAcceptRetryMs;
                     bool queued = false;
                     if (ae_authorize_root(incoming))
                         for (auto &slot : pending)
@@ -171,37 +254,8 @@ void ae_broker_serve(int channel) {
                 auto &slot = pending[i];
                 if (slot.fd < 0)
                     continue;
-                bool finished = false;
-                // Consume available bytes before judging the deadline, so a
-                // complete header is still served after a slow iteration.
-                if (events[3 + i].revents) {
-                    // A complete header expects no further bytes before its reply.
-                    if (slot.size == sizeof(slot.header)) {
-                        finished = true;
-                    } else {
-                        // Read only the fixed discriminant before choosing authorization.
-                        const size_t target = slot.size < 8 ? 8 : sizeof(slot.header);
-                        const ssize_t n = recv(
-                            slot.fd, slot.header + slot.size, target - slot.size, MSG_DONTWAIT);
-                        if (n > 0) {
-                            slot.size += static_cast<size_t>(n);
-                        } else if (n == 0 ||
-                                   (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
-                            finished = true;
-                        } else if (events[3 + i].revents & (POLLHUP | POLLERR)) {
-                            finished = true;
-                        }
-                        if (n > 0 && slot.size == 8) {
-                            const uint8_t info_prefix[] = {'A', 'E', 'N', '1', 1, 0, AE_INFO, 0};
-                            const uint8_t hello_prefix[] = {
-                                'A', 'E', 'N', '1', 1, 0, AE_HELLO, 0};
-                            if (std::memcmp(slot.header, info_prefix, 8) &&
-                                std::memcmp(slot.header, hello_prefix, 8))
-                                finished = true;
-                        }
-                    }
-                }
-                if (!finished && slot.size == sizeof(slot.header)) {
+                bool finished = !slot.receive(events[3 + i].revents);
+                if (!finished && slot.complete()) {
                     AeWireHeader first{};
                     if (!ae_wire_decode(slot.header, sizeof(slot.header), &first)) {
                         finished = true;
@@ -240,10 +294,10 @@ void ae_broker_serve(int channel) {
                             ++connection;
                         }
                         finished = true;
+                    } else {
+                        finished = ae_now_ms() >= slot.deadline;
                     }
                 }
-                if (!finished && slot.fd >= 0 && ae_now_ms() >= slot.deadline)
-                    finished = true;
                 if (finished)
                     close_pending(slot);
             }
@@ -256,51 +310,22 @@ void ae_broker_serve(int channel) {
             }
             if (client < 0 || inflight)
                 continue;
-            bool failed = false;
-            if (events[2].revents) {
-                ssize_t n;
-                if (client_size < AE_WIRE_HEADER_SIZE)
-                    n = recv(client,
-                             client_header + client_size,
-                             AE_WIRE_HEADER_SIZE - client_size,
-                             MSG_DONTWAIT);
-                else
-                    n = recv(client,
-                             client_body.data() + (client_size - AE_WIRE_HEADER_SIZE),
-                             client_request.body_length - (client_size - AE_WIRE_HEADER_SIZE),
-                             MSG_DONTWAIT);
-                if (n > 0) {
-                    if (!client_size)
-                        client_deadline = ae_now_ms() + AE_CONTROL_TIMEOUT_MILLISECONDS;
-                    client_size += static_cast<size_t>(n);
-                    if (client_size == AE_WIRE_HEADER_SIZE) {
-                        if (!ae_wire_decode(client_header, sizeof(client_header), &client_request) ||
-                            client_request.opcode < AE_HELLO || client_request.opcode > AE_RELEASE)
-                            failed = true;
-                        else
-                            client_body.resize(client_request.body_length);
-                    }
-                } else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
-                    failed = true;
-                }
-            }
-            if (!failed && client_size &&
-                client_size == AE_WIRE_HEADER_SIZE + client_body.size() &&
-                client_size >= AE_WIRE_HEADER_SIZE) {
-                client_size = 0;
-                // SO_PEERCRED is fixed at connect time; confirm once per complete
-                // request that this peer still owns the control listener.
+            bool failed = !input.receive(client, events[2].revents, true) ||
+                          (input.size && ae_now_ms() >= input.deadline);
+            if (!failed && input.complete()) {
+                // Re-check ownership for every complete control request.
                 if (!ae_authorize_control_owner(client))
                     failed = true;
-                else if (!forward(client_request, client_body))
+                else if (!forward(input.header, input.body))
                     break;
-                else
-                    client_body.clear();
-            } else if (!failed && client_size && ae_now_ms() >= client_deadline) {
-                failed = true; // A partial request outlived its framing deadline.
+                input.reset();
             }
-            if (failed && !drop_client())
-                break;
+            if (failed) {
+                if (!drop_client())
+                    break;
+                // Only this drop happens after scanning the pending peers.
+                revisit = true;
+            }
         }
     for (auto &slot : pending)
         close_pending(slot);

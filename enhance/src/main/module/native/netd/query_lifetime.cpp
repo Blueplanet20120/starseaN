@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdio>
+#include <iterator>
 #include <pthread.h>
 
 namespace {
@@ -27,7 +28,7 @@ void release_reference() {
         ae_runtime_drained();
 }
 thread_local unsigned command_depth = 0;
-thread_local uint64_t selected_generation = 0;
+thread_local bool command_retained = false;
 struct Slot {
     std::atomic<bool> busy{false};
     Routine routine = nullptr;
@@ -39,8 +40,8 @@ int run_command(unsigned index, void *self, void *client, int argc, char **argv)
     ++command_depth;
     const int result = commands[index](self, client, argc, argv);
     --command_depth;
-    if (!command_depth && selected_generation) {
-        selected_generation = 0;
+    if (!command_depth && command_retained) {
+        command_retained = false;
         release_reference();
     }
     return result;
@@ -68,16 +69,19 @@ void *tracked_start(void *pointer) {
     return result;
 }
 int create_thread(pthread_t *thread, const pthread_attr_t *attrs, Routine routine, void *argument) {
-    bool allowed = track_command_threads;
-    for (unsigned i = 0; i < routine_count; ++i)
-        if (routine == allowed_routines[i])
-            allowed = true;
-    if (!selected_generation || !command_depth || !allowed)
+    if (!command_retained || !command_depth)
         return original_create(thread, attrs, routine, argument);
+    if (!track_command_threads) {
+        unsigned i = 0;
+        while (i < routine_count && routine != allowed_routines[i])
+            ++i;
+        if (i == routine_count)
+            return original_create(thread, attrs, routine, argument);
+    }
     Slot *slot = nullptr;
-    const uint32_t start = cursor.fetch_add(1);
-    for (unsigned i = 0; i < 2048; ++i) {
-        auto &candidate = slots[(start + i) % 2048];
+    const uint32_t start = cursor.fetch_add(1, std::memory_order_relaxed);
+    for (size_t i = 0; i < std::size(slots); ++i) {
+        auto &candidate = slots[(start + i) % std::size(slots)];
         bool expected = false;
         if (candidate.busy.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
             slot = &candidate;
@@ -91,7 +95,7 @@ int create_thread(pthread_t *thread, const pthread_attr_t *attrs, Routine routin
     if (track_command_threads)
         inflight.fetch_add(1); // Keep the command reference until it returns.
     else
-        selected_generation = 0; // Transfer the command's existing reference to the worker.
+        command_retained = false; // Transfer the command's existing reference to the worker.
     const int result = original_create(thread, attrs, tracked_start, slot);
     if (result) {
         release_reference();
@@ -112,17 +116,15 @@ uint32_t ae_query_inflight() {
 }
 void ae_query_wait_drain() {
     drain_waiting.store(true);
-    // Store readers or a query that ended before arming leave no later edge.
+    // The last reader may have handed off without selecting any worker.
     if (!inflight.load() && drain_waiting.exchange(false))
         ae_runtime_drained();
 }
-int ae_query_observe(void *, uint64_t generation, uint32_t) {
-    if (!ae_query_in_command() || !generation)
-        return 0;
-    if (!selected_generation)
+void ae_query_retain() {
+    if (!command_retained) {
         inflight.fetch_add(1);
-    selected_generation = generation;
-    return 1;
+        command_retained = true;
+    }
 }
 
 bool ae_query_install(const ZygiskNextAPI *api, const char *path, int sdk) {

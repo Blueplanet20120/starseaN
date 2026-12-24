@@ -94,6 +94,22 @@ ae_wait_netd() {
     done
     [ "$(getprop init.svc.netd)" = "$1" ]
 }
+ae_start_netd() {
+    # A control error can still mean init received the request. Observe the
+    # result before retrying a confirmed stop. Never repeat ctl.stop.
+    for ae_attempt in 1 2; do
+        if [ "$ae_attempt" -gt 1 ]; then
+            ae_early_window && [ "$(getprop init.svc.netd)" = stopped ] || break
+        fi
+        ae_error=$(timeout 1 setprop ctl.start netd 2>&1)
+        ae_code=$?
+        [ "$ae_code" -eq 0 ] ||
+            ae_log "result=failed op=start attempt=$ae_attempt code=$ae_code reason=$ae_error"
+        ae_wait_netd running && return 0
+    done
+    ae_log 'result=failed op=start reason=start_timeout retry=none'
+    return 1
+}
 ae_recover_netd() {
     ae_lock || { ae_log 'result=skipped reason=already_checked_this_boot'; return 0; }
     ae_enabled || { ae_log 'result=skipped reason=module_disabled'; return 0; }
@@ -127,22 +143,13 @@ ae_recover_netd() {
     ae_error=$(timeout 1 setprop ctl.stop netd 2>&1)
     ae_code=$?
     [ "$ae_code" -eq 0 ] || ae_log "result=failed op=stop code=$ae_code reason=$ae_error"
-    if ! ae_wait_netd stopped 50; then
+    if ! ae_wait_netd stopped 60; then
         ae_log 'result=failed op=stop reason=stop_timeout retry=none'
         return 0
     fi
     # Starting while the old process is stopping re-enables automatic restart
     # and onrestart actions. Start only after init has confirmed it stopped.
-    ae_error=$(timeout 1 setprop ctl.start netd 2>&1)
-    ae_code=$?
-    if [ "$ae_code" -ne 0 ]; then
-        ae_log "result=failed op=start code=$ae_code reason=$ae_error retry=none"
-        return 0
-    fi
-    if ! ae_wait_netd running; then
-        ae_log 'result=failed op=start reason=start_timeout retry=none'
-        return 0
-    fi
+    ae_start_netd || return 0
     ae_wait=0
     while [ "$ae_wait" -lt 10 ]; do
         ae_new_netd=$(ae_netd_pid)

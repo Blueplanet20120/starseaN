@@ -11,25 +11,16 @@
 #include "ae_build_identity.h"
 #include <cstdlib>
 #include <poll.h>
-#include <pthread.h>
 #include <atomic>
 #include <sys/eventfd.h>
 #include <unistd.h>
 namespace {
-pthread_mutex_t writer = PTHREAD_MUTEX_INITIALIZER;
-std::atomic<int> network_event{-1}, drain_event{-1};
+std::atomic<int> change_event{-1};
 void *actor = nullptr;
 void *session = nullptr;
 std::vector<uint8_t> runtime_info;
 } // namespace
-void ae_runtime_lock() {
-    pthread_mutex_lock(&writer);
-}
-void ae_runtime_unlock() {
-    pthread_mutex_unlock(&writer);
-}
 bool ae_runtime_init(uint64_t instance, uint32_t api, uint32_t modes, uint32_t flags) {
-    AeRuntimeGuard guard;
     if (session)
         return true;
     // Build the immutable INFO snapshot first: a failure must leave no partial
@@ -52,11 +43,6 @@ bool ae_runtime_init(uint64_t instance, uint32_t api, uint32_t modes, uint32_t f
     const int event = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     if (event < 0)
         return false;
-    const int drained = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
-    if (drained < 0) {
-        close(event);
-        return false;
-    }
     actor = std::calloc(1, ae_actor_size());
     session = std::calloc(1, ae_session_size());
     const auto backend = ae_backend_callbacks();
@@ -66,18 +52,17 @@ bool ae_runtime_init(uint64_t instance, uint32_t api, uint32_t modes, uint32_t f
         std::free(actor);
         std::free(session);
         close(event);
-        close(drained);
         actor = nullptr;
         session = nullptr;
         return false;
     }
     runtime_info.assign(text, text + length);
-    network_event.store(event);
-    drain_event.store(drained);
+    change_event.store(event);
     return true;
 }
 namespace {
-void signal(int event) {
+void signal_change() {
+    const int event = change_event.load();
     if (event >= 0) {
         const uint64_t one = 1;
         ssize_t result;
@@ -95,15 +80,13 @@ void consume(int event) {
 }
 } // namespace
 void ae_runtime_network_changed() {
-    // Called by resolver hooks. Never take the writer lock or call Binder here.
-    signal(network_event.load());
+    // Resolver hooks only signal the writer, never call Binder here.
+    signal_change();
 }
 void ae_runtime_drained() {
-    // Called by resolver threads; the serving thread reaps under the writer lock.
-    signal(drain_event.load());
+    signal_change();
 }
 void ae_runtime_reap() {
-    AeRuntimeGuard guard;
     if (actor)
         ae_actor_reap(actor);
 }
@@ -115,35 +98,19 @@ void ae_runtime_serve(int channel) {
     if (!ae_write_frame(channel, info, runtime_info, ae_now_ms() + AE_CONTROL_TIMEOUT_MILLISECONDS))
         return;
     uint64_t current = 0;
+    pollfd events[] = {{channel, POLLIN, 0}, {change_event.load(), POLLIN, 0}};
     for (;;) {
-        ae_runtime_reap();
-        pollfd events[] = {{channel, POLLIN, 0},
-                           {network_event.load(), POLLIN, 0},
-                           {drain_event.load(), POLLIN, 0}};
-        int timeout;
-        {
-            AeRuntimeGuard guard;
-            timeout = ae_actor_poll_timeout(actor);
-        }
-        const int ready = poll(events, 3, timeout);
+        const int ready = poll(events, 2, -1);
         if (ready < 0 && errno == EINTR)
             continue;
         if (ready < 0)
             break;
-        if (!ready)
-            continue;
-        bool notify = false;
-        if (events[2].revents & POLLIN) {
-            consume(events[2].fd);
-            // Finish automatic cleanup now; a waiting client retries RELEASE.
-            ae_runtime_reap();
-            notify = true;
-        }
+        if (events[1].revents & (POLLNVAL | POLLERR | POLLHUP))
+            break;
         if (events[1].revents & POLLIN) {
+            // Network changes and completed drains have the same wire event.
             consume(events[1].fd);
-            notify = true;
-        }
-        if (notify) {
+            ae_actor_reap(actor);
             if (current) {
                 AeWireHeader changed{AE_NETWORK_CHANGED, 0, 1, 0, 0, 0};
                 std::vector<uint8_t> empty;
@@ -160,10 +127,10 @@ void ae_runtime_serve(int channel) {
         if (!ae_envelope(channel, &connection, &disconnect, false, &deadline))
             break;
         if (disconnect) {
-            AeRuntimeGuard guard;
             if (current == connection) {
                 ae_session_close(session);
                 current = 0;
+                ae_actor_reap(actor);
             }
             continue;
         }
@@ -172,28 +139,24 @@ void ae_runtime_serve(int channel) {
         if (!ae_read_frame(channel, &header, &body, deadline))
             break;
         uint8_t response[AE_RESPONSE_MAX_SIZE];
-        size_t length = 0;
-        {
-            AeRuntimeGuard guard;
-            if (ae_now_ms() >= deadline)
-                break;
-            if (current != connection) {
-                ae_session_open(session, connection);
-                current = connection;
-            }
-            length = ae_session_handle_until(session,
-                                             &header,
-                                             body.data(),
-                                             body.size(),
-                                             ae_now_ms(),
-                                             deadline,
-                                             response,
-                                             sizeof(response));
+        const uint64_t now = ae_now_ms();
+        if (now >= deadline)
+            break;
+        if (current != connection) {
+            ae_session_open(session, connection);
+            current = connection;
         }
+        const size_t length = ae_session_handle_until(
+            session, &header, body.data(), body.size(), now, deadline, response, sizeof(response));
+        if (header.opcode == AE_PREPARE)
+            ae_backend_end_prepare();
         if (!length || !ae_io(channel, response, length, true, deadline))
             break;
+        // Validation can initiate an automatic drain. PREPARE already retries
+        // pending cleanup before allocating, and RELEASE owns its one attempt.
+        if (header.opcode == AE_ACTIVATE || header.opcode == AE_CHECK)
+            ae_actor_reap(actor);
     }
-    AeRuntimeGuard guard;
     ae_session_close(session);
     ae_actor_reap(actor);
 }

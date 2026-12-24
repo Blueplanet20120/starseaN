@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "policy.h"
+#include <stdint.h>
 #include <stddef.h>
 
 #define AE_CONTROL_TIMEOUT_MILLISECONDS 2000U
@@ -10,6 +10,17 @@
 #define AE_WIRE_VERSION 1U
 #define AE_WIRE_HEADER_SIZE 40U
 #define AE_WIRE_MAX_BODY 1048576U
+enum AeResult {
+    AE_OK = 0,
+    AE_INVALID = 1,
+    AE_UNSUPPORTED = 2,
+    AE_STALE = 3,
+    AE_BUSY = 4,
+    AE_CACHE_ERROR = 5,
+    AE_DRAINING = 6,
+    AE_EXHAUSTED = 7,
+    AE_IO_ERROR = 8
+};
 enum AeOpcode {
     AE_HELLO = 1,
     AE_PREPARE = 2,
@@ -32,8 +43,9 @@ struct AeWireHeader {
 #ifdef __cplusplus
 extern "C" {
 #endif
-AE_EXPORT int ae_wire_decode(const void *bytes, size_t length, struct AeWireHeader *output);
-AE_EXPORT int ae_wire_encode(const struct AeWireHeader *header, void *bytes, size_t capacity);
+int ae_wire_header_valid(const struct AeWireHeader *);
+int ae_wire_decode(const void *bytes, size_t length, struct AeWireHeader *output);
+int ae_wire_encode(const struct AeWireHeader *header, void *bytes, size_t capacity);
 #ifdef __cplusplus
 }
 #endif

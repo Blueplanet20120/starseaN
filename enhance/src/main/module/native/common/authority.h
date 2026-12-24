@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0
 
 #pragma once
-#include "policy.h"
+#include <stdint.h>
 struct AePeerIdentity {
     uint32_t uid, pid;
 };
 #ifdef __cplusplus
 extern "C" {
 #endif
-AE_EXPORT int ae_peer_is_authority(const struct AePeerIdentity *caller,
-                                   const struct AePeerIdentity *control_listener);
+int ae_peer_is_authority(const struct AePeerIdentity *caller,
+                         const struct AePeerIdentity *control_listener);
 #ifdef __cplusplus
 }
 #endif

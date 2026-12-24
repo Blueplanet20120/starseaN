@@ -98,8 +98,8 @@ internal fun LocalProxySettingsBottomSheet(
                         onValueChange = onInboundProxyPortChange,
                         label = stringResource(
                             when {
-                                useBpf2SocksProxyPort -> R.string.settings_bpf2socks_socks5_port
-                                useTun2SocksProxyPort -> R.string.settings_tun2socks_socks5_port
+                                useBpf2SocksProxyPort -> R.string.settings_root_socks5_port
+                                useTun2SocksProxyPort -> R.string.settings_root_socks5_port
                                 else -> R.string.settings_transparent_proxy_port
                             },
                         ),

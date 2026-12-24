@@ -188,7 +188,7 @@
     <string name="settings_tun_ipv4_cidr_invalid">无效 IPv4 CIDR</string>
     <string name="settings_tun_ipv6_cidr_invalid">无效 IPv6 CIDR</string>
     <string name="settings_bpf2socks_bridge_port">BPF2SOCKS bridge 端口</string>
-    <string name="settings_bpf2socks_socks5_port">SOCKS5 端口</string>
+    <string name="settings_root_socks5_port">内部 SOCKS5 端口</string>
     <string name="settings_external_interfaces">热点共享设置</string>
     <string name="settings_external_interfaces_summary">选择允许外部入站流量进入的热点共享类型</string>
     <string name="settings_external_interfaces_none">未启用</string>
@@ -342,7 +342,6 @@
     <string name="settings_about_project">关于项目及更新</string>
     <string name="settings_open_source_licenses">开源许可</string>
     <string name="settings_transparent_proxy_port">透明代理端口</string>
-    <string name="settings_tun2socks_socks5_port">TUN2SOCKS SOCKS5 端口</string>
     <string name="settings_fake_dns_summary">启用 FakeDNS</string>
     <string name="settings_fake_dns_pool">FakeDNS 地址池</string>
     <string name="settings_fake_ip_pool_invalid">请输入前缀长度为 /1 至 /30 的 IPv4 CIDR</string>

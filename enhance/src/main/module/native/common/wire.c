@@ -13,7 +13,7 @@ static void little_write(uint8_t *bytes, unsigned width, uint64_t value) {
     for (unsigned i = 0; i < width; ++i)
         bytes[i] = (uint8_t)(value >> (8 * i));
 }
-static int header_valid(const struct AeWireHeader *header) {
+int ae_wire_header_valid(const struct AeWireHeader *header) {
     if (!header || header->opcode < AE_HELLO || header->opcode > AE_NETWORK_CHANGED ||
         header->body_length > AE_WIRE_MAX_BODY || !header->request_id)
         return 0;
@@ -48,13 +48,13 @@ int ae_wire_decode(const void *memory, size_t length, struct AeWireHeader *outpu
     header.instance = little_read(bytes + 16, 8);
     header.cycle = little_read(bytes + 24, 8);
     header.generation = little_read(bytes + 32, 8);
-    if (!header_valid(&header))
+    if (!ae_wire_header_valid(&header))
         return 0;
     *output = header;
     return 1;
 }
 int ae_wire_encode(const struct AeWireHeader *header, void *memory, size_t capacity) {
-    if (!memory || capacity < AE_WIRE_HEADER_SIZE || !header_valid(header))
+    if (!memory || capacity < AE_WIRE_HEADER_SIZE || !ae_wire_header_valid(header))
         return 0;
     uint8_t *bytes = memory;
     little_write(bytes, 4, AE_WIRE_MAGIC);

@@ -27,6 +27,7 @@
 #include "query_lifetime.h"
 #include "resolver_backend.h"
 #include "runtime.h"
+#include "../broker/io.h"
 #include "../broker/server.h"
 #include "../common/session.h"
 
@@ -40,16 +41,14 @@ uint32_t __system_property_serial(const prop_info *);
 
 namespace {
 constexpr const char *kTag = "AsteriskEnhance";
-struct NetContext26 {
-    uint32_t app_netid, app_mark, dns_netid, dns_mark, uid;
-};
-struct NetContext28 {
-    NetContext26 prefix;
-    uint32_t flags;
-    void *qhook;
-};
-static_assert(sizeof(NetContext28) == 24 + sizeof(void *));
-static_assert(sizeof(NetContext26) == 20);
+constexpr uint64_t kBootstrap = 0x4145535445524900ULL;
+constexpr uint64_t kBootstrapAck = 0x5a5a5a5a5a5a5a5aULL;
+constexpr uint64_t kResolverBridgeTag = 0x41454c4942524152ULL;
+// Only the common prefix is read or written on every supported resolver ABI.
+static_assert(sizeof(AeContext) == 20);
+static_assert(offsetof(AeContext, app_netid) == 0 && offsetof(AeContext, app_mark) == 4 &&
+              offsetof(AeContext, dns_netid) == 8 && offsetof(AeContext, dns_mark) == 12 &&
+              offsetof(AeContext, uid) == 16);
 std::atomic<bool> controller_constructed{false};
 pthread_mutex_t controller_gate = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t controller_ready = PTHREAD_COND_INITIALIZER;
@@ -97,29 +96,18 @@ ZygiskNextAPI runtime_api{};
 void *module_handle = nullptr;
 std::atomic<bool> hook_installed{false};
 int platform_api = 0;
-#if defined(__LP64__)
-const char *resolver_path = "/apex/com.android.resolv/lib64/libnetd_resolv.so";
-#else
-const char *resolver_path = "/apex/com.android.resolv/lib/libnetd_resolv.so";
-#endif
 uint64_t netd_instance = 0;
 void *modern_bridge = nullptr;
 
 void decorate_context(AeContext *context) {
     if (!context || !ae_query_in_command())
         return;
-    if (ae_store_has_active(ae_store_global())) {
-        const uint32_t original_network = context->dns_netid;
-        const auto decision = ae_store_apply_observed(
-            ae_store_global(), netd_instance, context, ae_query_observe, nullptr);
-        // API27's experimental TLS validation has no completion callback.
-        // Check its local resolver state only for a real selected query, never
-        // on a timer; unselected queries keep their original network untouched.
-        if (platform_api == 27 && decision == AE_PROXY &&
-            ae_backend_tls27_blocked(original_network)) {
-            ae_runtime_network_changed();
-            context->dns_netid = 0x7fffffffU;
-        }
+    const uint32_t original_network = context->dns_netid;
+    const auto decision = ae_store_apply(ae_store_global(), netd_instance, context, ae_query_retain);
+    // API27 has no TLS validation completion callback. Check only selected queries.
+    if (platform_api == 27 && decision == AE_PROXY && ae_backend_tls27_blocked(original_network)) {
+        ae_runtime_network_changed();
+        context->dns_netid = 0x7fffffffU;
     }
 }
 
@@ -162,35 +150,19 @@ bool transfer(int fd, void *memory, size_t length, bool sending) {
     return true;
 }
 
-void load_modern_bridge_fd(int socket_fd) {
+bool load_modern_bridge_fd(int socket_fd) {
     uint64_t tag = 0;
-    iovec payload{&tag, sizeof(tag)};
-    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
-    msghdr message{};
-    message.msg_iov = &payload;
-    message.msg_iovlen = 1;
-    message.msg_control = control;
-    message.msg_controllen = sizeof(control);
-    const ssize_t count = recvmsg(socket_fd, &message, MSG_CMSG_CLOEXEC);
     int library_fd = -1;
-    if (count == sizeof(tag) && tag == 0x41454c4942524152ULL && !(message.msg_flags & MSG_CTRUNC)) {
-        auto *rights = CMSG_FIRSTHDR(&message);
-        if (rights && rights->cmsg_level == SOL_SOCKET && rights->cmsg_type == SCM_RIGHTS &&
-            rights->cmsg_len == CMSG_LEN(sizeof(int)))
-            std::memcpy(&library_fd, CMSG_DATA(rights), sizeof(library_fd));
-    }
-    if (library_fd < 0) {
-        __android_log_print(ANDROID_LOG_ERROR,
-                            kTag,
-                            "modern bridge FD receive failed: bytes=%zd flags=%x errno=%d",
-                            count,
-                            message.msg_flags,
-                            errno);
-        return;
+    if (!ae_receive_fd_payload(socket_fd, &library_fd, &tag, sizeof(tag)) ||
+        tag != kResolverBridgeTag) {
+        if (library_fd >= 0)
+            close(library_fd);
+        __android_log_print(ANDROID_LOG_ERROR, kTag, "modern bridge FD receive failed");
+        return false;
     }
     if (modern_bridge) {
         close(library_fd);
-        return;
+        return true;
     }
     android_dlextinfo options{};
     options.flags = ANDROID_DLEXT_USE_LIBRARY_FD;
@@ -199,8 +171,9 @@ void load_modern_bridge_fd(int socket_fd) {
     close(library_fd);
     if (!modern_bridge) {
         __android_log_print(ANDROID_LOG_ERROR, kTag, "modern bridge FD: %s", dlerror());
-        return;
+        return false;
     }
+    return true;
 }
 
 const char *find_resolver_image(const ZygiskNextAPI *api) {
@@ -258,8 +231,7 @@ void *background_runtime(void *) {
             pthread_cond_wait(&controller_ready, &controller_gate);
         pthread_mutex_unlock(&controller_gate);
     }
-    if (platform_api >= 29)
-        resolver_path = find_resolver_image(&runtime_api);
+    const char *resolver_path = platform_api >= 29 ? find_resolver_image(&runtime_api) : nullptr;
     if (hook_installed.load() && (platform_api < 29 || resolver_path))
         ae_query_install(
             &runtime_api, platform_api < 29 ? "/system/bin/netd" : resolver_path, platform_api);
@@ -278,14 +250,15 @@ void *background_runtime(void *) {
         timeval timeout{2, 0};
         setsockopt(companion, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         setsockopt(companion, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
-        uint64_t nonce = 0x4145535445524900ULL | static_cast<uint64_t>(platform_api), response = 0;
+        uint64_t nonce = kBootstrap | static_cast<uint64_t>(platform_api);
+        uint64_t response = 0;
         const bool connected = transfer(companion, &nonce, sizeof(nonce), true) &&
                                transfer(companion, &response, sizeof(response), false) &&
-                               response == (nonce ^ 0x5a5a5a5a5a5a5a5aULL);
-        if (connected) {
-            // Consume the FD on every handshake. dlopen the bridge just once.
-            if (platform_api >= 29)
-                load_modern_bridge_fd(companion);
+                               response == (nonce ^ kBootstrapAck);
+        bool stable = false;
+        // Consume every bridge FD, even on reconnect. A transient transfer or
+        // load failure must not freeze the process-wide capabilities at zero.
+        if (connected && (platform_api < 29 || load_modern_bridge_fd(companion))) {
             if (!initialized) {
                 if (hook_installed.load())
                     ae_backend_init(&runtime_api, platform_api, modern_bridge, resolver_path);
@@ -303,14 +276,17 @@ void *background_runtime(void *) {
                     netd_instance, static_cast<uint32_t>(platform_api), modes, flags);
             }
             if (initialized) {
+                const uint64_t started = ae_now_ms();
                 ae_runtime_serve(companion);
-                retry_seconds = 1; // A served channel ended; reconnect promptly.
+                stable = ae_now_ms() - started >= AE_CONTROL_TIMEOUT_MILLISECONDS;
             }
         }
         close(companion);
+        if (stable)
+            retry_seconds = 1;
         sleep(retry_seconds);
-        if (!initialized || !connected)
-            retry_seconds = retry_seconds < 64 ? retry_seconds * 2 : 64;
+        if (!stable && retry_seconds < 64)
+            retry_seconds *= 2;
     }
 }
 
@@ -462,27 +438,15 @@ void companion_connected(int fd) {
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
     uint64_t nonce = 0;
     bool connected = false;
-    if (transfer(fd, &nonce, sizeof(nonce), false) && (nonce & ~0xffULL) == 0x4145535445524900ULL) {
+    if (transfer(fd, &nonce, sizeof(nonce), false) && (nonce & ~0xffULL) == kBootstrap) {
         const unsigned api = static_cast<unsigned>(nonce & 0xff);
-        nonce ^= 0x5a5a5a5a5a5a5a5aULL;
+        nonce ^= kBootstrapAck;
         connected = transfer(fd, &nonce, sizeof(nonce), true);
         if (connected && api >= 29) {
             const int library = open_resolver_bridge();
             if (library >= 0) {
-                uint64_t tag = 0x41454c4942524152ULL;
-                iovec payload{&tag, sizeof(tag)};
-                alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
-                msghdr message{};
-                message.msg_iov = &payload;
-                message.msg_iovlen = 1;
-                message.msg_control = control;
-                message.msg_controllen = sizeof(control);
-                auto *rights = CMSG_FIRSTHDR(&message);
-                rights->cmsg_level = SOL_SOCKET;
-                rights->cmsg_type = SCM_RIGHTS;
-                rights->cmsg_len = CMSG_LEN(sizeof(int));
-                std::memcpy(CMSG_DATA(rights), &library, sizeof(library));
-                connected = sendmsg(fd, &message, MSG_NOSIGNAL) == sizeof(tag);
+                connected = ae_send_fd_payload(
+                    fd, library, &kResolverBridgeTag, sizeof(kResolverBridgeTag));
                 close(library);
             } else {
                 connected = false;

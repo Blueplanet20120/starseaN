@@ -6,6 +6,7 @@ package engine.stats
 import app.AppState
 import engine.network.isTcpPortAvailable
 import engine.network.toPortOrNull
+import engine.proxy.flowMetadataPort
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 import kotlin.random.Random
@@ -17,7 +18,7 @@ internal fun AppState.xrayStatsApiExcludedPorts(): Set<Int> {
         add(localProxyPort.toPortOrNull() ?: VpnDefaults.LOCAL_PROXY_PORT)
         add(transparentProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTproxyPort)
         add(bpf2SocksBridgePort.toPortOrNull() ?: RootModeEngine.DefaultBpf2SocksBridgePort)
-        add(socks5ProxyPort.toPortOrNull() ?: RootModeEngine.DefaultTun2SocksProxyPort)
+        flowMetadataPort()?.let(::add)
         if (enableVpnAppendHttpProxy) {
             add(VpnDefaults.VPN_APPEND_HTTP_PROXY_FALLBACK_PORT)
             add(VpnDefaults.VPN_APPEND_HTTP_PROXY_FALLBACK_PORT + 1)

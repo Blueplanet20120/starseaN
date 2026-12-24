@@ -1,0 +1,12 @@
+# Copyright 2026, Asterisk4Magisk contributors
+# SPDX-License-Identifier: GPL-3.0
+
+{
+    global:
+        ae_resolver_read_config_detail;
+        ae_resolver_reserve;
+        ae_resolver_configure;
+        ae_resolver_destroy;
+    local:
+        *;
+};

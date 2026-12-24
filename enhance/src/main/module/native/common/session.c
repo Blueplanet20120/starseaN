@@ -6,7 +6,7 @@ struct AeSession {
     void *actor;
     uint64_t netd_instance, connection, owner;
     uint32_t api, modes, flags, last_request;
-    uint32_t storage[AE_MAX_UIDS * 2 + AE_MAX_NETWORKS];
+    struct AePrepareStorage storage;
 };
 static void put(uint8_t *bytes, uint64_t value, unsigned width) {
     for (unsigned i = 0; i < width; ++i)
@@ -46,15 +46,6 @@ void ae_session_open(void *memory, uint64_t connection) {
     ae_session_close(memory);
     ((struct AeSession *)memory)->connection = connection;
 }
-size_t ae_session_handle(void *memory,
-                         const struct AeWireHeader *key,
-                         const void *body,
-                         size_t length,
-                         uint64_t now,
-                         void *output,
-                         size_t capacity) {
-    return ae_session_handle_until(memory, key, body, length, now, UINT64_MAX, output, capacity);
-}
 size_t ae_session_handle_until(void *memory,
                                const struct AeWireHeader *key,
                                const void *body,
@@ -66,9 +57,7 @@ size_t ae_session_handle_until(void *memory,
     if (!memory || !key || !output || capacity < AE_RESPONSE_MAX_SIZE || (length && !body))
         return 0;
     struct AeSession *session = memory;
-    uint8_t scratch[AE_WIRE_HEADER_SIZE];
-    if (!ae_wire_encode(key, scratch, sizeof(scratch)) || key->body_length != length ||
-        !session->connection)
+    if (!ae_wire_header_valid(key) || key->body_length != length || !session->connection)
         return 0;
     if (key->opcode == AE_ACTIVATE || key->opcode == AE_CHECK) {
         const uint8_t *bytes = body;
@@ -81,9 +70,8 @@ size_t ae_session_handle_until(void *memory,
     enum AeResult result = AE_OK;
     int capabilities = 0;
     int failure_details = 0;
-    int route_reply = 0;
     uint32_t route_count = 0;
-    struct AeDnsRoute routes[AE_MAX_DNS_ROUTES];
+    const struct AeDnsRoute *routes = NULL;
     if (now >= request_deadline || key->request_id <= session->last_request || !key->instance ||
         (session->owner && key->instance != session->owner))
         result = AE_STALE;
@@ -96,18 +84,12 @@ size_t ae_session_handle_until(void *memory,
             result = AE_STALE;
         else if (key->opcode == AE_PREPARE) {
             struct AePrepare prepared;
-            if (ae_prepare_storage_size() > sizeof(session->storage) ||
-                !ae_prepare_decode(body, length, session->storage, &prepared))
-                result = AE_INVALID;
-            else if (prepared.consumer_version != AE_CONSUMER_VERSION)
-                result = AE_UNSUPPORTED;
-            else {
+            result = ae_prepare_decode(body, length, &session->storage, &prepared);
+            if (result == AE_OK) {
                 result = ae_actor_prepare(session->actor, session->connection, key, &prepared);
                 failure_details = result == AE_CACHE_ERROR;
-                if (result == AE_OK && prepared.consumer_version == 2U) {
-                    route_reply = 1;
-                    route_count = ae_actor_routes(session->actor, routes, AE_MAX_DNS_ROUTES);
-                }
+                if (result == AE_OK)
+                    routes = ae_actor_routes(session->actor, &route_count);
             }
         } else if (key->opcode >= AE_ACTIVATE && key->opcode <= AE_RELEASE) {
             struct AeWireHeader control = *key;
@@ -122,7 +104,7 @@ size_t ae_session_handle_until(void *memory,
     reply.body_length = capabilities ? AE_CAPABILITIES_SIZE : AE_RESULT_SIZE;
     if (failure_details)
         reply.body_length += 16U;
-    if (route_reply)
+    if (routes)
         reply.body_length += 4U + route_count * 32U;
     if (!ae_wire_encode(&reply, output, capacity))
         return 0;
@@ -153,7 +135,7 @@ size_t ae_session_handle_until(void *memory,
             put(bytes + 32, (uint32_t)failure.error, 4);
             put(bytes + 36, failure.network, 4);
         }
-        if (route_reply) {
+        if (routes) {
             put(bytes + 24, route_count, 4);
             for (uint32_t i = 0; i < route_count; ++i) {
                 uint8_t *entry = bytes + 28U + i * 32U;

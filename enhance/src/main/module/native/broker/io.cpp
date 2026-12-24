@@ -10,6 +10,47 @@
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
+
+bool ae_send_fd_payload(int channel, int fd, const void *data, size_t size) {
+    iovec payload{const_cast<void *>(data), size};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
+    msghdr message{};
+    message.msg_iov = &payload;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof(control);
+    auto *rights = CMSG_FIRSTHDR(&message);
+    rights->cmsg_level = SOL_SOCKET;
+    rights->cmsg_type = SCM_RIGHTS;
+    rights->cmsg_len = CMSG_LEN(sizeof(int));
+    std::memcpy(CMSG_DATA(rights), &fd, sizeof(fd));
+    return sendmsg(channel, &message, MSG_NOSIGNAL) == static_cast<ssize_t>(size);
+}
+
+bool ae_receive_fd_payload(int channel, int *fd, void *data, size_t size) {
+    *fd = -1;
+    iovec payload{data, size};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
+    msghdr message{};
+    message.msg_iov = &payload;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    // The kernel can install at most one descriptor in this buffer.
+    message.msg_controllen = CMSG_LEN(sizeof(int));
+    const ssize_t count = recvmsg(channel, &message, MSG_CMSG_CLOEXEC);
+    const auto *rights = CMSG_FIRSTHDR(&message);
+    if (count >= 0 && rights && rights->cmsg_level == SOL_SOCKET &&
+        rights->cmsg_type == SCM_RIGHTS && rights->cmsg_len == CMSG_LEN(sizeof(int))) {
+        std::memcpy(fd, CMSG_DATA(rights), sizeof(*fd));
+    }
+    if (count == static_cast<ssize_t>(size) && !(message.msg_flags & MSG_CTRUNC) && *fd >= 0)
+        return true;
+    if (*fd >= 0)
+        close(*fd);
+    *fd = -1;
+    return false;
+}
+
 uint64_t ae_now_ms() {
     timespec now{};
     if (clock_gettime(CLOCK_MONOTONIC, &now))
@@ -19,7 +60,24 @@ uint64_t ae_now_ms() {
 }
 bool ae_io(int fd, void *data, size_t length, bool sending, uint64_t deadline) {
     auto *bytes = static_cast<uint8_t *>(data);
+    bool terminal = false;
     while (length) {
+        if (ae_now_ms() >= deadline)
+            return false;
+        const ssize_t n = sending ? send(fd, bytes, length, MSG_NOSIGNAL | MSG_DONTWAIT)
+                                  : recv(fd, bytes, length, MSG_DONTWAIT);
+        if (n > 0) {
+            bytes += n;
+            length -= static_cast<size_t>(n);
+            continue;
+        }
+        if (n == 0)
+            return false;
+        if (errno == EINTR)
+            continue;
+        if (terminal || (errno != EAGAIN && errno != EWOULDBLOCK))
+            return false;
+
         const uint64_t now = ae_now_ms();
         if (now >= deadline)
             return false;
@@ -29,16 +87,10 @@ bool ae_io(int fd, void *data, size_t length, bool sending, uint64_t deadline) {
             poll(&event, 1, remaining > INT_MAX ? INT_MAX : static_cast<int>(remaining));
         if (ready < 0 && errno == EINTR)
             continue;
-        if (ready <= 0 || ae_now_ms() >= deadline)
+        if (ready <= 0)
             return false;
-        const ssize_t n = sending ? send(fd, bytes, length, MSG_NOSIGNAL | MSG_DONTWAIT)
-                                  : recv(fd, bytes, length, MSG_DONTWAIT);
-        if (n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
-            continue;
-        if (n <= 0)
-            return false;
-        bytes += n;
-        length -= static_cast<size_t>(n);
+        // Drain any final bytes on hangup, but never poll a terminal fd again.
+        terminal = (event.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0;
     }
     return ae_now_ms() < deadline;
 }

@@ -4,11 +4,8 @@
 #pragma once
 #include <stdint.h>
 
-#if defined(_WIN32)
-#define AE_EXPORT __declspec(dllexport)
-#else
-#define AE_EXPORT __attribute__((visibility("default")))
-#endif
+#define AE_MAX_UIDS 8192U
+#define AE_MAX_NETWORKS 64U
 
 struct AeContext {
     uint32_t app_netid, app_mark, dns_netid, dns_mark, uid;
@@ -38,10 +35,10 @@ struct AePolicy {
 #ifdef __cplusplus
 extern "C" {
 #endif
-AE_EXPORT int ae_policy_valid(const struct AePolicy *policy);
+int ae_policy_valid(const struct AePolicy *policy);
 // Caller publishes only validated immutable policies and owns their lifetime.
 // Application does no allocation, file access, IPC or complete-list scan.
-AE_EXPORT enum AeDecision
+enum AeDecision
 ae_policy_apply(const struct AePolicy *policy, uint64_t instance_id, struct AeContext *context);
 #ifdef __cplusplus
 }

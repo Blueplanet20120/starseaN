@@ -18,6 +18,7 @@ import app.modes.supportsAppListEnhancement
 import engine.network.DefaultFakeIpIpv4Pool
 import engine.network.NetworkDefaults
 import engine.network.withoutIpv6FakeIpPool
+import engine.proxy.DefaultRootSocks5Port
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 import engine.xray.DefaultDirectDnsDomains
@@ -143,7 +144,7 @@ data class AppState(
     val enableRootEbpfDirectCidrBypass: Boolean = false,
     val enableRootIpv6Disabler: Boolean = true,
     val bpf2SocksBridgePort: String = RootModeEngine.DefaultBpf2SocksBridgePort.toString(),
-    val socks5ProxyPort: String = RootModeEngine.DefaultTun2SocksProxyPort.toString(),
+    val socks5ProxyPort: String = DefaultRootSocks5Port.toString(),
 
     val serviceControl: ServiceControlSettings = ServiceControlSettings(),
 

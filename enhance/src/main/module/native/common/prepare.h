@@ -3,16 +3,17 @@
 
 #pragma once
 #include "policy.h"
-#include <stddef.h>
+#include "wire.h"
 
 #define AE_CONSUMER_VERSION 2U
-#define AE_MAX_UIDS 8192U
-#define AE_MAX_NETWORKS 64U
 #define AE_PREPARE_FIXED_SIZE 48U
 enum AeRunMode { AE_TPROXY = 1, AE_TUN2SOCKS = 2, AE_BPF2SOCKS = 3 };
+struct AePrepareStorage {
+    uint32_t uids[AE_MAX_UIDS], bypass[AE_MAX_UIDS], networks[AE_MAX_NETWORKS];
+};
 struct AePrepare {
     uint64_t netd_instance;
-    uint32_t run_mode, policy_mode, consumer_version, entry_port;
+    uint32_t run_mode, policy_mode;
     uint32_t mark_mask, proxy_mark, direct_mark, uid_count;
     const uint32_t *uids;
     uint32_t bypass_count;
@@ -25,10 +26,9 @@ struct AePrepare {
 #ifdef __cplusplus
 extern "C" {
 #endif
-AE_EXPORT int ae_prepare_valid(const struct AePrepare *);
-AE_EXPORT size_t ae_prepare_storage_size(void);
-AE_EXPORT int ae_prepare_decode(const void *, size_t, void *storage, struct AePrepare *);
-AE_EXPORT size_t ae_prepare_encode(const struct AePrepare *, void *, size_t);
+int ae_networks_valid(const uint32_t *networks, uint32_t count);
+enum AeResult
+ae_prepare_decode(const void *, size_t, struct AePrepareStorage *, struct AePrepare *);
 #ifdef __cplusplus
 }
 #endif

@@ -4,8 +4,6 @@
 #include "policy.h"
 #include <stddef.h>
 
-#define AE_MAX_UIDS 8192U
-#define AE_MAX_NETWORKS 64U
 #define AE_SYSTEM_MARK_MASK 0x001fffffU
 
 static int sorted_uids(const uint32_t *uids, uint32_t count) {
@@ -60,16 +58,29 @@ ae_policy_apply(const struct AePolicy *policy, uint64_t instance_id, struct AeCo
         return AE_ORIGINAL;
     if (context->dns_mark & policy->mark_mask)
         return AE_MARK_CONFLICT;
-    const int bypass = contains(policy->bypass_uids, policy->bypass_count, context->uid);
-    const int listed = contains(policy->uids, policy->uid_count, context->uid);
-    const int selected =
-        !bypass && (policy->mode == AE_GLOBAL || (policy->mode == AE_WHITELIST ? listed : !listed));
+    int selected = !contains(policy->bypass_uids, policy->bypass_count, context->uid);
+    if (selected && policy->mode != AE_GLOBAL) {
+        const int listed = contains(policy->uids, policy->uid_count, context->uid);
+        selected = policy->mode == AE_WHITELIST ? listed : !listed;
+    }
     uint32_t cache = 0;
     if (selected) {
-        for (uint32_t i = 0; i < policy->cache_count; ++i) {
-            if (policy->caches[i].network_id == context->dns_netid) {
-                cache = policy->caches[i].cache_id;
-                break;
+        // Keep the common first network a single comparison. Bindings are sorted.
+        if (policy->cache_count && policy->caches[0].network_id == context->dns_netid) {
+            cache = policy->caches[0].cache_id;
+        } else {
+            uint32_t first = 1, last = policy->cache_count;
+            while (first < last) {
+                const uint32_t middle = first + (last - first) / 2;
+                const struct AeCacheBinding *entry = &policy->caches[middle];
+                if (entry->network_id == context->dns_netid) {
+                    cache = entry->cache_id;
+                    break;
+                }
+                if (entry->network_id < context->dns_netid)
+                    first = middle + 1;
+                else
+                    last = middle;
             }
         }
         if (!cache) {

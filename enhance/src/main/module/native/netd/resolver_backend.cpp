@@ -20,6 +20,7 @@ extern "C" int ae_platform_private_dns28(void *, uint32_t);
 extern "C" int ae_platform_private_dns27(void *, uint32_t, const sockaddr_storage *, uint32_t);
 static int discover(uint32_t *, uint32_t, const AeCacheBinding *, uint32_t);
 
+static int ae_backend_read(uint32_t network, AeDnsConfig *output);
 namespace {
 struct Params26 {
     uint16_t sample_validity;
@@ -68,6 +69,9 @@ struct Record {
     AeDnsConfig config{};
 };
 Record records[AE_MAX_NETWORKS];
+// Only the writer touches configuration data. While IDLE, unowned records
+// double as scratch space for this PREPARE's sorted discovery results.
+uint32_t staged_count = 0;
 bool candidate(uint32_t id) {
     return id >= 0x40000000U && id <= 0x4000ffffU;
 }
@@ -169,6 +173,16 @@ void delete_changed(void *controller, unsigned id) {
     if (!candidate(id))
         ae_runtime_network_changed();
 }
+bool legacy_cache_exists(uint32_t id) {
+    // Probe all 65535 IDs once at startup. These arrays are output-only and
+    // unused here. Even an empty cache reserves its ID.
+    int count = 0, domain_count = 0;
+    sockaddr_storage servers[4];
+    char domains[6][256];
+    Params26 params{};
+    Stats26 stats[4];
+    return stats26(id, &count, servers, &domain_count, domains, &params, stats) >= 0;
+}
 int legacy_info(uint32_t id, AeDnsConfig *output) {
     int count = 0, domain_count = 0;
     sockaddr_storage servers[4]{};
@@ -178,8 +192,6 @@ int legacy_info(uint32_t id, AeDnsConfig *output) {
     const int revision = stats26(id, &count, servers, &domain_count, domains, &params, stats);
     if (revision < 0)
         return -ENOENT;
-    if (!output)
-        return 0; // An empty existing cache is still a collision.
     if (platform == 28 && ae_platform_private_dns28(private_dns28, id))
         return -ENOTSUP;
     if (!count)
@@ -270,21 +282,6 @@ int create(void *, uint32_t network, uint32_t id, uint32_t *owned) {
     *owned = 0;
     if (!ready || !candidate(id) || !network || network > 0xffffU)
         return 2;
-    AeDnsConfig config{};
-    const int read_error = ae_backend_read(network, &config);
-    if (read_error) {
-        __android_log_print(ANDROID_LOG_ERROR,
-                            "AsteriskEnhance",
-                            "cache prepare: read network=%u error=%d",
-                            network,
-                            read_error);
-        return 2;
-    }
-    pthread_mutex_lock(&gate);
-    if (find(id)) {
-        pthread_mutex_unlock(&gate);
-        return 1;
-    }
     Record *slot = nullptr;
     for (auto &record : records)
         if (!record.id) {
@@ -292,22 +289,30 @@ int create(void *, uint32_t network, uint32_t id, uint32_t *owned) {
             break;
         }
     if (!slot) {
-        pthread_mutex_unlock(&gate);
         failure(AE_FAIL_RESERVE, AE_REASON_CAPACITY, -ENOSPC, network);
         return 2;
     }
+    auto &config = slot->config;
+    if (slot >= records + staged_count || slot->network != network) {
+        if (ae_backend_read(network, &config))
+            return 2;
+        slot->network = network;
+    }
+    pthread_mutex_lock(&gate);
+    if (find(id)) {
+        pthread_mutex_unlock(&gate);
+        return 1;
+    }
     if (platform < 29) {
-        if (!legacy_info(id, nullptr)) {
+        if (legacy_cache_exists(id)) {
             pthread_mutex_unlock(&gate);
             return 1;
         }
         // AOSP API 26 creates cache entries only in set_nameservers_for_net.
         // The configure/delete hooks share this gate for the candidate range.
         const int error = legacy_configure(id, config);
-        if (!legacy_info(id, nullptr)) {
+        if (legacy_cache_exists(id)) {
             slot->id = id;
-            slot->network = network;
-            slot->config = config;
             *owned = 1;
         }
         pthread_mutex_unlock(&gate);
@@ -331,8 +336,6 @@ int create(void *, uint32_t network, uint32_t id, uint32_t *owned) {
         return reserved == -EEXIST ? 1 : 2;
     }
     slot->id = id;
-    slot->network = network;
-    slot->config = config;
     *owned = 1;
     const int error = configure29(id, &config);
     pthread_mutex_unlock(&gate);
@@ -357,7 +360,7 @@ int check_config(uint32_t network, uint32_t id, const AeDnsConfig &original) {
         return failure(AE_FAIL_CHECK, AE_REASON_BACKEND, -EIO, network);
     return 0;
 }
-int check(void *, uint32_t network, uint32_t id) {
+int check(uint32_t network, uint32_t id) {
     AeDnsConfig original{};
     if (ae_backend_read(network, &original))
         return 1;
@@ -372,7 +375,7 @@ int validate(void *, const AeCacheBinding *bindings, uint32_t count, uint32_t di
         return current < 0 || static_cast<uint32_t>(current) != count;
     }
     for (uint32_t i = 0; i < count; ++i)
-        if (check(nullptr, bindings[i].network_id, bindings[i].cache_id))
+        if (check(bindings[i].network_id, bindings[i].cache_id))
             return 1;
     return 0;
 }
@@ -386,7 +389,7 @@ int destroy(void *, uint32_t id) {
     int error = 0;
     if (platform < 29) {
         original_delete26(id);
-        error = legacy_info(id, nullptr) == -ENOENT ? 0 : -EIO;
+        error = legacy_cache_exists(id) ? -EIO : 0;
     } else {
         error = destroy29(id);
         if (error == -ENOENT)
@@ -404,12 +407,14 @@ void drain_wait(void *) {
     ae_query_wait_drain();
 }
 int networks(void *, uint32_t *output, uint32_t capacity) {
-    return ae_backend_networks(output, capacity);
+    const int count = discover(output, capacity, nullptr, 0);
+    staged_count = count > 0 ? static_cast<uint32_t>(count) : 0;
+    return count;
 }
 int routes(void *, uint32_t network, uint32_t id, AeDnsRoute *output, uint32_t capacity) {
     last_failure = {};
     const Record *record = find(id);
-    if (!output || !record || check(nullptr, network, id) || !record->config.server_count ||
+    if (!output || !record || check(network, id) || !record->config.server_count ||
         record->config.server_count > capacity) {
         __android_log_print(ANDROID_LOG_ERROR,
                             "AsteriskEnhance",
@@ -530,7 +535,7 @@ bool ae_backend_init(const ZygiskNextAPI *api, int sdk, void *bridge, const char
         // with it and the bitmap matches the resolver's final cache set.
         for (uint32_t id = 1; id <= 0xffffU; ++id) {
             pthread_mutex_lock(&inventory);
-            if (!legacy_info(id, nullptr))
+            if (legacy_cache_exists(id))
                 set_known(id, true);
             pthread_mutex_unlock(&inventory);
         }
@@ -572,6 +577,12 @@ bool ae_backend_init(const ZygiskNextAPI *api, int sdk, void *bridge, const char
         api->freeSymbolResolver(resolver);
         if (!configure || !remove || !report_prefix || (sdk >= 30 && !set_prefix))
             return false;
+        read29 = reinterpret_cast<Read29>(dlsym(bridge, "ae_resolver_read_config_detail"));
+        reserve29 = reinterpret_cast<Cache29>(dlsym(bridge, "ae_resolver_reserve"));
+        configure29 = reinterpret_cast<Configure29>(dlsym(bridge, "ae_resolver_configure"));
+        destroy29 = reinterpret_cast<Cache29>(dlsym(bridge, "ae_resolver_destroy"));
+        if (!list29 || !read29 || !reserve29 || !configure29 || !destroy29)
+            return false;
         void *replacement = sdk == 29 ? reinterpret_cast<void *>(configure_changed29)
                                       : reinterpret_cast<void *>(configure_changed);
         void **original = sdk == 29 ? reinterpret_cast<void **>(&original_resolver_configure29)
@@ -600,12 +611,6 @@ bool ae_backend_init(const ZygiskNextAPI *api, int sdk, void *bridge, const char
                 return false;
             }
         }
-        read29 = reinterpret_cast<Read29>(dlsym(bridge, "ae_resolver_read_config_detail"));
-        reserve29 = reinterpret_cast<Cache29>(dlsym(bridge, "ae_resolver_reserve"));
-        configure29 = reinterpret_cast<Configure29>(dlsym(bridge, "ae_resolver_configure"));
-        destroy29 = reinterpret_cast<Cache29>(dlsym(bridge, "ae_resolver_destroy"));
-        if (!list29 || !read29 || !reserve29 || !configure29 || !destroy29)
-            return false;
     } else
         return false;
     ready = true;
@@ -617,7 +622,6 @@ bool ae_backend_ready() {
 AeActorBackend ae_backend_callbacks() {
     return {nullptr,
             create,
-            check,
             destroy,
             inflight,
             now_ms,
@@ -627,7 +631,7 @@ AeActorBackend ae_backend_callbacks() {
             validate,
             drain_wait};
 }
-int ae_backend_read(uint32_t network, AeDnsConfig *output) {
+static int ae_backend_read(uint32_t network, AeDnsConfig *output) {
     last_failure = {};
     if (!ready || !output)
         return -ENOTSUP;
@@ -641,19 +645,31 @@ int ae_backend_read(uint32_t network, AeDnsConfig *output) {
 bool ae_backend_tls27_blocked(uint32_t network) {
     return !ready || platform != 27 || legacy_tls27_blocked(network);
 }
-int ae_backend_networks(uint32_t *output, uint32_t capacity) {
-    return discover(output, capacity, nullptr, 0);
+void ae_backend_end_prepare() {
+    staged_count = 0;
 }
 static int discover(uint32_t *output, uint32_t capacity,
                     const AeCacheBinding *expected, uint32_t expected_count) {
     last_failure = {};
-    if (!ready || !output || !capacity)
+    if (!ready || !output || !capacity || capacity > AE_MAX_NETWORKS)
         return -ENOTSUP;
+    uint32_t count = 0;
+    auto collect = [&](uint32_t id, const AeDnsConfig &config) -> bool {
+        if (expected) {
+            if (count >= expected_count || expected[count].network_id != id ||
+                check_config(id, expected[count].cache_id, config))
+                return false;
+        } else {
+            records[count].network = id;
+            records[count].config = config;
+        }
+        output[count++] = id;
+        return true;
+    };
     if (platform >= 29) {
         const int available = ae_platform_list_caches(list29, output, capacity);
         if (available < 0)
             return failure(AE_FAIL_DISCOVER, AE_REASON_BACKEND, available, 0);
-        uint32_t count = 0;
         for (int i = 0; i < available; ++i) {
             AeDnsConfig config{};
             uint32_t reason = AE_REASON_BACKEND;
@@ -670,10 +686,8 @@ static int discover(uint32_t *output, uint32_t capacity,
                                     error);
                 return failure(AE_FAIL_READ, reason, error, output[i]);
             }
-            if (expected && (count >= expected_count || expected[count].network_id != output[i] ||
-                check_config(output[i], expected[count].cache_id, config)))
+            if (!collect(output[i], config))
                 return -EAGAIN;
-            output[count++] = output[i];
         }
         return static_cast<int>(count);
     }
@@ -684,33 +698,31 @@ static int discover(uint32_t *output, uint32_t capacity,
     pthread_mutex_lock(&inventory);
     std::memcpy(known, known_networks, sizeof(known));
     pthread_mutex_unlock(&inventory);
-    uint32_t count = 0;
-    for (uint32_t id = 1; id <= 0xffffU; ++id) {
-        if (!(known[id / 32U] & (1U << (id % 32U))))
-            continue;
-        AeDnsConfig config{};
-        const int error = legacy_info(id, &config);
-        if (error == -ENOENT)
-            continue;
-        if (error) {
-            __android_log_print(ANDROID_LOG_ERROR,
-                                "AsteriskEnhance",
-                                "cache discovery: read network=%u error=%d",
-                                id,
-                                error);
-            return failure(AE_FAIL_READ, AE_REASON_BACKEND, error, id);
+    for (uint32_t word = 0; word < sizeof(known) / sizeof(known[0]); ++word) {
+        for (uint32_t bits = known[word]; bits; bits &= bits - 1) {
+            const uint32_t id = word * 32U + __builtin_ctz(bits);
+            AeDnsConfig config{};
+            const int error = legacy_info(id, &config);
+            if (error == -ENOENT)
+                continue;
+            if (error) {
+                __android_log_print(ANDROID_LOG_ERROR,
+                                    "AsteriskEnhance",
+                                    "cache discovery: read network=%u error=%d",
+                                    id,
+                                    error);
+                return failure(AE_FAIL_READ, AE_REASON_BACKEND, error, id);
+            }
+            if (count == capacity) {
+                __android_log_print(ANDROID_LOG_ERROR,
+                                    "AsteriskEnhance",
+                                    "cache discovery: capacity exceeded capacity=%u",
+                                    capacity);
+                return failure(AE_FAIL_DISCOVER, AE_REASON_CAPACITY, -EOVERFLOW, 0);
+            }
+            if (!collect(id, config))
+                return -EAGAIN;
         }
-        if (count == capacity) {
-            __android_log_print(ANDROID_LOG_ERROR,
-                                "AsteriskEnhance",
-                                "cache discovery: capacity exceeded capacity=%u",
-                                capacity);
-            return failure(AE_FAIL_DISCOVER, AE_REASON_CAPACITY, -EOVERFLOW, 0);
-        }
-        if (expected && (count >= expected_count || expected[count].network_id != id ||
-            check_config(id, expected[count].cache_id, config)))
-            return -EAGAIN;
-        output[count++] = id;
     }
     return static_cast<int>(count);
 }

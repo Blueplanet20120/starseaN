@@ -188,7 +188,7 @@
     <string name="settings_tun_ipv4_cidr_invalid">Invalid IPv4 CIDR</string>
     <string name="settings_tun_ipv6_cidr_invalid">Invalid IPv6 CIDR</string>
     <string name="settings_bpf2socks_bridge_port">BPF2SOCKS bridge port</string>
-    <string name="settings_bpf2socks_socks5_port">SOCKS5 port</string>
+    <string name="settings_root_socks5_port">Internal SOCKS5 port</string>
     <string name="settings_external_interfaces">Tethering sharing</string>
     <string name="settings_external_interfaces_summary">Select which tethering types accept external inbound traffic</string>
     <string name="settings_external_interfaces_none">Not enabled</string>
@@ -342,7 +342,6 @@
     <string name="settings_about_project">About project and updates</string>
     <string name="settings_open_source_licenses">Open source licenses</string>
     <string name="settings_transparent_proxy_port">Transparent proxy port</string>
-    <string name="settings_tun2socks_socks5_port">TUN2SOCKS SOCKS5 port</string>
     <string name="settings_fake_dns_summary">Enable FakeDNS</string>
     <string name="settings_fake_dns_pool">FakeDNS pool</string>
     <string name="settings_fake_ip_pool_invalid">Enter an IPv4 CIDR with a prefix from /1 to /30</string>
