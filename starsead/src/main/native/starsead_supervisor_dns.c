@@ -304,12 +304,6 @@ int starsead_supervisor_runtime_request_dns(
             request->generation != system->dns_hot_request.generation ||
             strcmp(request->request_id, system->dns_hot_request.request_id))
             return -1;
-        if (request->method == STARSEAD_CONTROL_METHOD_DNS_ABORT) {
-            if (system->state.phase == STARSEAD_PHASE_STOPPED) return 1;
-            if (system->state.phase == STARSEAD_PHASE_FAILED && !system->runtime->supervising)
-                return -1;
-            return 0;
-        }
         return system->dns_hot_result;
     }
     if (request->method == STARSEAD_CONTROL_METHOD_DNS_ABORT) {

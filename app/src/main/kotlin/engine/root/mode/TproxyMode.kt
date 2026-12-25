@@ -14,6 +14,7 @@ import engine.root.daemon.config.StarseadMode
 import engine.root.daemon.config.StarseadModeOptions
 import engine.xray.XrayProtocols
 import engine.xray.XrayTags
+import engine.xray.transparentPort
 import engine.xray.xraySniffing
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -21,10 +22,10 @@ import kotlinx.serialization.json.put
 
 internal fun RootConfigBuildContext.buildTproxyStartConfig(): RootModeStartConfig {
     val appState = this.appState
-    val tproxyPort = appState.tproxyPortValue()
+    val tproxyPort = customInbounds?.transparentPort(appState.tproxyPortValue()) ?: appState.tproxyPortValue()
     val iptablesConfig = buildRootIptablesConfig()
     val rootStartConfig = buildRootStartConfig(
-        tproxyInbound = buildTproxyTunnelInbound(appState, tproxyPort),
+        tproxyPort = tproxyPort,
         statsApiConfig = statsApiConfig,
     )
     return RootModeStartConfig(
@@ -44,7 +45,7 @@ internal fun RootConfigBuildContext.buildTproxyStartConfig(): RootModeStartConfi
 
 internal const val DefaultTproxyPort = NetworkLimits.PORT_MAX
 
-private fun buildTproxyTunnelInbound(
+internal fun buildTproxyTunnelInbound(
     appState: AppState,
     port: Int,
 ): JsonObject {
@@ -80,6 +81,6 @@ private fun buildTproxyTunnelInbound(
     }
 }
 
-private fun AppState.tproxyPortValue(): Int {
+internal fun AppState.tproxyPortValue(): Int {
     return transparentProxyPort.toPortOrNull() ?: DefaultTproxyPort
 }

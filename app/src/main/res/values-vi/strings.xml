@@ -49,11 +49,18 @@
     <string name="deletion_confirmation_summary">Thao tác này không thể hoàn tác.</string>
     <string name="deletion_confirmation_delete_proxy_server">Xóa nút proxy</string>
     <string name="deletion_confirmation_delete_route">Xóa tuyến đường</string>
-    <string name="deletion_confirmation_delete_subscription_group">Xóa nhóm đăng ký</string>
     <string name="deletion_confirmation_delete_resource_file">Xóa tệp tài nguyên</string>
     <string name="common_empty">Ở đây trống trơn~~~</string>
     <string name="common_unknown_group">Nhóm không xác định</string>
     <string name="common_copied">Đã sao chép</string>
+    <string name="common_error_integer_range">Nhập số nguyên từ %1$d đến %2$d</string>
+    <string name="common_error_invalid_cidr">CIDR không hợp lệ</string>
+    <string name="common_error_invalid_regex">Biểu thức chính quy không hợp lệ</string>
+    <string name="common_error_invalid_url">Nhập URL HTTP hoặc HTTPS hợp lệ</string>
+    <string name="common_failed">Thất bại</string>
+    <string name="common_more_actions">Thêm thao tác</string>
+    <string name="common_unavailable">Không khả dụng</string>
+    <string name="string_list_empty">Chưa thêm mục nào</string>
     <string name="common_more">Thêm</string>
     <string name="common_import_from_clipboard">Nhập từ khay nhớ tạm</string>
     <string name="common_export_to_clipboard">Xuất ra khay nhớ tạm</string>
@@ -179,6 +186,7 @@
     <string name="settings_tun_ipv4_cidr_invalid">IPv4 CIDR không hợp lệ</string>
     <string name="settings_tun_ipv6_cidr_invalid">IPv6 CIDR không hợp lệ</string>
     <string name="settings_bpf2socks_bridge_port">Cổng Bridge BPF2SOCKS</string>
+    <string name="settings_proxy_ports_conflict">Các cổng proxy phải khác nhau.</string>
     <string name="settings_root_socks5_port">Cổng SOCKS5 nội bộ</string>
     <string name="settings_external_interfaces">Cài đặt chia sẻ điểm phát sóng</string>
     <string name="settings_external_interfaces_summary">Chọn loại chia sẻ điểm phát sóng cho phép lưu lượng vào từ bên ngoài</string>
@@ -193,15 +201,12 @@
     <string name="settings_ignored_interfaces_summary">Nhập một tên giao diện cho mỗi mục. Thêm + ở cuối để khớp tiền tố, ví dụ wlan+.</string>
     <string name="settings_ignored_interfaces_none">Chưa chọn</string>
     <string name="settings_ignored_interfaces_selected">Đã chọn: {interfaces}</string>
-    <string name="settings_ignored_interfaces_empty">Chưa cấu hình giao diện bỏ qua</string>
     <string name="settings_ignored_interfaces_invalid">Dùng 1–15 byte UTF-8. Không dùng khoảng trắng, ký tự điều khiển, dấu gạch chéo, dấu nháy hoặc dấu gạch chéo ngược. Phải có tên trước dấu +.</string>
     <string name="settings_private_addresses">Cài đặt địa chỉ riêng tư</string>
     <string name="settings_private_addresses_summary">Địa chỉ riêng tư sẽ không đi qua lõi proxy, nếu cần vui lòng thêm bên dưới</string>
     <string name="settings_private_addresses_none">Chưa cấu hình</string>
     <string name="settings_private_addresses_selected">Đã cấu hình {count} mục</string>
     <string name="settings_private_addresses_input">Địa chỉ CIDR</string>
-    <string name="settings_private_addresses_invalid">CIDR không hợp lệ</string>
-    <string name="settings_private_addresses_empty">Chưa thêm địa chỉ CIDR nào</string>
     <string name="settings_traffic_stats_notification">Hiển thị dữ liệu thống kê</string>
     <string name="settings_traffic_stats_notification_summary">Hiển thị tốc độ hiện tại và tổng lưu lượng trong thông báo</string>
     <string name="settings_ipv6_summary">Bật hỗ trợ IPv6</string>
@@ -312,17 +317,13 @@
     <string name="settings_transparent_proxy_port">Cổng proxy trong suốt</string>
     <string name="settings_fake_dns_summary">Bật FakeDNS</string>
     <string name="settings_proxy_dns">DNS proxy</string>
-    <string name="settings_proxy_dns_empty">Chưa thêm DNS proxy nào</string>
     <string name="settings_direct_dns">DNS kết nối trực tiếp</string>
-    <string name="settings_direct_dns_empty">Chưa thêm DNS kết nối trực tiếp nào</string>
     <string name="settings_direct_dns_domains">Tên miền áp dụng DNS trực tiếp</string>
-    <string name="settings_direct_dns_domains_empty">Chưa thêm tên miền áp dụng DNS trực tiếp nào</string>
     <string name="settings_direct_dns_resolve_proxy_server_domains">Dùng DNS trực tiếp để phân giải nút proxy</string>
     <string name="settings_direct_dns_resolve_proxy_server_domains_summary">Để tên miền nút proxy đi qua DNS trực tiếp</string>
     <string name="settings_dns_domain_invalid">Quy tắc tên miền DNS không hợp lệ</string>
     <string name="settings_dns_hosts">DNS hosts</string>
     <string name="settings_dns_hosts_format">Định dạng: tênmiền:địachỉ1,địachỉ2,…</string>
-    <string name="settings_dns_hosts_empty">Chưa thêm DNS hosts nào</string>
     <string name="settings_dns_hosts_invalid">Mục DNS hosts không hợp lệ</string>
     <string name="settings_dns_server_invalid">Máy chủ DNS Xray không hợp lệ</string>
 
@@ -368,10 +369,8 @@
 
     <!-- Logs -->
     <string name="core_logs_title">Nhật ký lõi</string>
-    <string name="access_logs_title">Nhật ký truy cập</string>
     <string name="logcat_logs_title">Logcat</string>
     <string name="logs_count">{count} mục</string>
-    <string name="logs_copied_to_clipboard">Đã sao chép vào khay nhớ tạm</string>
     <string name="logs_export">Xuất nhật ký</string>
     <string name="logs_exported">Đã xuất nhật ký</string>
     <string name="logs_export_failed">Xuất nhật ký thất bại</string>
@@ -391,7 +390,6 @@
     <string name="proxy_app_list_mode_whitelist">Chế độ danh sách trắng</string>
     <string name="proxy_app_list_mode_global">Chế độ toàn bộ ứng dụng</string>
     <string name="proxy_app_list_mode">Chế độ proxy</string>
-    <string name="proxy_app_list_more_actions">Thêm thao tác</string>
     <string name="proxy_app_list_show_system_apps">Hiển thị ứng dụng hệ thống</string>
     <string name="proxy_app_list_search_label">Tìm kiếm tên ứng dụng</string>
     <string name="proxy_app_list_entry_summary">{package}</string>
@@ -414,7 +412,6 @@
     <string name="proxy_server_list_all">Tất cả</string>
     <string name="proxy_server_list_search_label">Tìm kiếm nút</string>
     <string name="proxy_server_list_add">Thêm nút</string>
-    <string name="proxy_server_list_more">Thêm chức năng</string>
     <string name="proxy_server_list_latency_test">Kiểm tra độ trễ</string>
     <string name="proxy_server_list_real_connection_test">Kiểm tra kết nối thực</string>
     <string name="proxy_server_list_option_layout">Bố cục</string>
@@ -470,7 +467,6 @@
     <string name="proxy_server_list_service_held_by_rule">Ứng dụng đang chạy và tạm tắt theo quy tắc hiện tại</string>
     <string name="proxy_server_list_select_first">Vui lòng chọn một nút proxy trước</string>
     <string name="proxy_server_list_latency_result">{name} độ trễ {latency}</string>
-    <string name="proxy_server_list_latency_failed">Thất bại</string>
     <string name="proxy_server_list_import_result">Đã nhập thành công {serverCount} nút proxy</string>
     <string name="proxy_server_config_invalid">Cấu hình không hợp lệ</string>
     <string name="proxy_server_list_duplicates_deleted">Đã xóa {count} nút proxy trùng lặp</string>
@@ -625,7 +621,6 @@
     <string name="routing_ip_invalid">Quy tắc IP không hợp lệ</string>
     <string name="routing_process_label">Quy tắc tiến trình</string>
     <string name="routing_process_invalid">Quy tắc tiến trình không hợp lệ</string>
-    <string name="routing_list_empty">Chưa thêm mục nào</string>
     <string name="routing_port_label">Cổng</string>
     <string name="routing_port_invalid">Định dạng cổng không hợp lệ</string>
     <string name="routing_protocol_label">Loại giao thức</string>
@@ -727,7 +722,6 @@
     <string name="proxy_error_dialog_service_log">Nhật ký khởi động</string>
     <string name="proxy_error_dialog_diagnostics">Hành động đề xuất</string>
     <string name="proxy_error_dialog_copy">Sao chép nhật ký</string>
-    <string name="proxy_error_dialog_copied">Đã sao chép vào bộ nhớ tạm</string>
     <string name="shared_core_migration_title">Ứng dụng đã được cập nhật</string>
     <string name="shared_core_migration_message">VPN và ROOT hiện dùng chung Core tích hợp. Xóa Core tùy chỉnh để tiết kiệm dung lượng? Bạn vẫn có thể tải lên Core tùy chỉnh sau.</string>
     <string name="shared_core_migration_stop_root">Dịch vụ ROOT sẽ dừng trước khi xóa.</string>

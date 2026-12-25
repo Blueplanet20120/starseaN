@@ -40,17 +40,28 @@ internal fun LocalProxySettingsBottomSheet(
     onDismissRequest: () -> Unit,
     onSave: (String, String, String, Boolean, Boolean, String, String) -> Unit,
 ) {
+    val conflictMessage = stringResource(R.string.settings_proxy_ports_conflict)
+    val socksPort = inboundProxyPort.trim().toIntOrNull().takeIf { showInboundProxyPort }
+    val bridgePort = bpf2SocksBridgePort.trim().toIntOrNull().takeIf { useBpf2SocksProxyPort }
+    val localPort = port.trim().toIntOrNull()
     val bridgePortError = if (useBpf2SocksProxyPort && !lockInboundProxyPort && !isPort(bpf2SocksBridgePort)) {
         stringResource(R.string.settings_local_proxy_port_invalid)
     } else {
         null
     }
-    val inboundProxyPortError = if (showInboundProxyPort && !lockInboundProxyPort && !isPort(inboundProxyPort)) {
-        stringResource(R.string.settings_local_proxy_port_invalid)
-    } else {
-        null
+    val inboundProxyPortError = when {
+        showInboundProxyPort && !lockInboundProxyPort && !isPort(inboundProxyPort) ->
+            stringResource(R.string.settings_local_proxy_port_invalid)
+        !lockInboundProxyPort && socksPort != null && bridgePort != null && socksPort == bridgePort ->
+            conflictMessage
+        else -> null
     }
-    val portError = if (isPort(port)) null else stringResource(R.string.settings_local_proxy_port_invalid)
+    val portError = when {
+        !isPort(port) -> stringResource(R.string.settings_local_proxy_port_invalid)
+        !enableDynamicPort && localPort != null && (localPort == socksPort || localPort == bridgePort) ->
+            conflictMessage
+        else -> null
+    }
 
     WindowBottomSheet(
         show = show,

@@ -90,7 +90,7 @@ internal fun StringListEditor(
     title: String,
     values: List<String>,
     onValuesChange: (List<String>) -> Unit,
-    emptyText: String,
+    emptyText: String = stringResource(R.string.string_list_empty),
     modifier: Modifier = Modifier,
     description: String? = null,
     validateInput: (String) -> String? = { null },

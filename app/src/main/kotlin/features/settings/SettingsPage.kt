@@ -432,7 +432,11 @@ private fun SettingsContent(
                             services.appScope.launch {
                                 try {
                                     val bootScriptState = if (enabled) {
-                                        currentState.withResolvedDynamicLocalProxyPort()
+                                        currentState.withResolvedDynamicLocalProxyPort(
+                                            currentState.proxyServers.firstOrNull { server ->
+                                                server.id == currentState.selectedProxyServerId
+                                            },
+                                        )
                                     } else {
                                         currentState
                                     }

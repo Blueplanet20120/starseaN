@@ -116,7 +116,7 @@ internal fun ProxyAppListMoreActionsMenu(
 ) {
     IconDropdownMenu(
         imageVector = MiuixIcons.More,
-        contentDescription = stringResource(R.string.proxy_app_list_more_actions),
+        contentDescription = stringResource(R.string.common_more_actions),
         entries = listOf(
             IconDropdownMenuEntry(
                 key = "show-system-apps",

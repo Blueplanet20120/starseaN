@@ -265,7 +265,7 @@ internal fun SubscriptionGroupEditorDialog(
                             )
                             if (!validAliasFilter) {
                                 Text(
-                                    text = stringResource(R.string.subscription_alias_filter_invalid),
+                                    text = stringResource(R.string.common_error_invalid_regex),
                                     color = MiuixTheme.colorScheme.error,
                                     modifier = Modifier.padding(bottom = 12.dp),
                                 )

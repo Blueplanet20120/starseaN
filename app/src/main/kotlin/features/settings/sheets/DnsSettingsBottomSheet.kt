@@ -176,7 +176,6 @@ internal fun DnsSettingsBottomSheet(
                 title = stringResource(R.string.settings_direct_dns),
                 values = directDnsEntries,
                 onValuesChange = { onDirectDnsChange(it.toTrimmedNonEmptyDistinctList()) },
-                emptyText = stringResource(R.string.settings_direct_dns_empty),
                 validateInput = { dnsServerInputError(it, dnsServerInvalidMessage) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -186,7 +185,6 @@ internal fun DnsSettingsBottomSheet(
                 title = stringResource(R.string.settings_direct_dns_domains),
                 values = directDnsDomainEntries,
                 onValuesChange = { onDirectDnsDomainsChange(it.toTrimmedNonEmptyDistinctList()) },
-                emptyText = stringResource(R.string.settings_direct_dns_domains_empty),
                 validateInput = { dnsDomainInputError(it, dnsDomainInvalidMessage) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -196,7 +194,6 @@ internal fun DnsSettingsBottomSheet(
                 title = stringResource(R.string.settings_proxy_dns),
                 values = proxyDnsEntries,
                 onValuesChange = { onProxyDnsChange(it.toTrimmedNonEmptyDistinctList()) },
-                emptyText = stringResource(R.string.settings_proxy_dns_empty),
                 validateInput = { dnsServerInputError(it, dnsServerInvalidMessage) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -207,7 +204,6 @@ internal fun DnsSettingsBottomSheet(
                 description = stringResource(R.string.settings_dns_hosts_format),
                 values = dnsHostEntries,
                 onValuesChange = { onDnsHostsChange(it.toTrimmedNonEmptyDistinctList()) },
-                emptyText = stringResource(R.string.settings_dns_hosts_empty),
                 validateInput = { dnsHostInputError(it, dnsHostsInvalidMessage) },
                 modifier = Modifier.fillMaxWidth(),
             )

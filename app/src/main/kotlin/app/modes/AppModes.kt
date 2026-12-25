@@ -3,6 +3,8 @@
 
 package app.modes
 
+import android.os.Build
+
 const val RunModeVpnService = 0
 const val RunModeTproxy = 1
 const val RunModeTun2Socks = 2
@@ -18,8 +20,15 @@ fun Int.supportsRootEbpfMatcher(): Boolean {
     return this == RunModeTproxy || this == RunModeTun2Socks
 }
 
-fun Int.supportsAppListEnhancement(): Boolean =
-    this == RunModeTproxy || this == RunModeTun2Socks || this == RunModeBpf2Socks
+// AEN1 mode bits are independent of the application's run-mode identifiers.
+internal fun Int.enhancementModeBit(): Int = when (this) {
+    RunModeTproxy -> 1
+    RunModeTun2Socks -> 2
+    RunModeBpf2Socks -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 4 else 0
+    else -> 0
+}
+
+fun Int.supportsAppListEnhancement(): Boolean = enhancementModeBit() != 0
 
 const val ProxyAppListModeBlacklist = 0
 const val ProxyAppListModeWhitelist = 1

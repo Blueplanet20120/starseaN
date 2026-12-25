@@ -18,9 +18,9 @@ object ProjectConfig {
     const val PROJECT_NAME = "starseaN"
     const val PACKAGE_NAME = "org.starsean"
     const val STARSEAD_VERSION = "v2.3.1"
-    const val BPF2SOCKS_VERSION = "v1.2.8"
-    const val ENHANCE_VERSION = "v1.0.12"
-    const val BPF_MATCHER_VERSION = "v1.0.1"
+    const val BPF2SOCKS_VERSION = "v1.2.9"
+    const val ENHANCE_VERSION = "v1.0.13"
+    const val BPF_MATCHER_VERSION = "v1.0.4"
     const val ANDROID_LIB_XRAY_LITE_VERSION_FALLBACK = "v26.10.17"
     const val HEV_SOCKS5_TUNNEL_VERSION = "2.20.0"
     const val TARGET_SDK = 37

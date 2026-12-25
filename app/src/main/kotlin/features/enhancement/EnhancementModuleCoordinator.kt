@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0
 package features.enhancement
 
+import app.modes.enhancementModeBit
 import app.modes.supportsAppListEnhancement
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.cancellation.CancellationException
@@ -125,7 +126,7 @@ internal class EnhancementModuleCoordinator(private val backendFactory: () -> En
                 if (installedVersionCodeAwaitingReboot == expected.versionCode) {
                     return@withLock publish(EnhancementModuleState(EnhancementModulePhase.PendingReboot))
                 }
-                var result = backend.inspect().classify(expected)
+                var result = backend.inspect().classify(expected, runMode)
                 if (!current()) return@withLock EnhancementModuleState()
                 if (install && (result.phase == EnhancementModulePhase.Missing || result.phase == EnhancementModulePhase.UpdateAvailable)) {
                     publish(EnhancementModuleState(EnhancementModulePhase.Installing))
@@ -152,11 +153,12 @@ internal class EnhancementModuleCoordinator(private val backendFactory: () -> En
     }
 }
 
-private fun EnhancementModuleRuntime?.classify(expected: EnhancementModuleImage): EnhancementModuleState {
+private fun EnhancementModuleRuntime?.classify(expected: EnhancementModuleImage, runMode: Int): EnhancementModuleState {
     val phase = when {
         this == null -> EnhancementModulePhase.Missing
         image.versionCode < expected.versionCode -> EnhancementModulePhase.UpdateAvailable
-        protocol != 7 || modes == 0 || flags and 7 != 6 -> return EnhancementModuleState(EnhancementModulePhase.Failed, EnhancementModuleFailure.IncompatibleRuntime)
+        protocol != 7 || (modes and runMode.enhancementModeBit()) == 0 || flags and 7 != 6 ->
+            return EnhancementModuleState(EnhancementModulePhase.Failed, EnhancementModuleFailure.IncompatibleRuntime)
         else -> EnhancementModulePhase.Current
     }
     return EnhancementModuleState(phase)

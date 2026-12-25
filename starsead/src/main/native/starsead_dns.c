@@ -129,7 +129,6 @@ int starsead_dns_command(struct starsead_dns_client *client, uint16_t opcode,
     client->tx_offset = 0;
     client->deadline = now + STARSEAD_DNS_COMMAND_TIMEOUT_MILLIS;
     client->pending = true;
-    client->complete = false;
     client->result = 0;
     return 0;
 }
@@ -302,7 +301,6 @@ int starsead_dns_accept(
                 ((detail == 1 && (stage == 1 || stage == 2) && (error == 0 || error == -ENOENT)) ||
                     (detail == 2 && (stage == 5 || stage == 6) && error == -EAGAIN));
             client->pending = false;
-            client->complete = true;
             if (client->prepare_retry) {
                 client->snapshot.phase = STARSEAD_DNS_PHASE_INACTIVE;
                 return 0;
@@ -368,7 +366,6 @@ int starsead_dns_accept(
             goto invalid;
     }
     client->pending = false;
-    client->complete = true;
     return 0;
 invalid:
     starsead_dns_fail(client, "late, stale or malformed companion response");

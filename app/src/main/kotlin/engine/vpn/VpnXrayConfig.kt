@@ -19,8 +19,8 @@ import engine.proxy.ProxyEngineStartRequest
 import engine.proxy.buildLocalSocksInbound
 import engine.proxy.flowMetadataOptions
 import engine.proxy.flowMetadataPort
-import engine.proxy.toLocalProxyOptions
 import engine.proxy.xrayStatsApiConfig
+import engine.xray.configuredLocalProxy
 import engine.xray.XrayConfigFactory
 import engine.xray.XrayConfigRequest
 import engine.xray.XrayCoreLogPaths
@@ -46,7 +46,7 @@ internal data class VpnServiceStartConfig(
     val dnsServers: List<String>,
     val xrayConfigJson: String,
     val applicationPolicy: VpnApplicationPolicy,
-    val localProxyOptions: LocalProxyOptions,
+    val localProxyOptions: LocalProxyOptions?,
     val appendHttpProxyOptions: VpnAppendHttpProxyOptions,
     val coreLogPaths: XrayCoreLogPaths,
     val enableAccessLog: Boolean = false,
@@ -67,10 +67,12 @@ internal object VpnXrayConfigFactory {
             appState.validateXrayExternalRoutingResources(resourceFilePaths.assetsDir)
         }
         val tunOptions = appState.toTunOptions()
-        val localProxyOptions = appState.toLocalProxyOptions()
+        val localProxyOptions = appState.configuredLocalProxy(request.customConfig)
+        val managedProxy = localProxyOptions?.takeIf { request.customConfig?.inbounds == null }
         val bridge = appState.flowMetadataPort(RunModeVpnService)?.let(context::flowMetadataOptions)
-        val appendHttpProxyOptions = appState.toVpnAppendHttpProxyOptions(localProxyOptions)
-        val outboundPlan = appState.buildXrayOutboundPlan(request.selectedServer)
+        val appendHttpProxyOptions = managedProxy?.let(appState::toVpnAppendHttpProxyOptions)
+            ?: VpnAppendHttpProxyOptions.Disabled
+        val outboundPlan = appState.buildXrayOutboundPlan(request.selectedServer, request.customConfig)
         val dnsHosts = appState.xrayDnsHosts(outboundPlan.dnsHostServers)
 
         return VpnServiceStartConfig(
@@ -88,10 +90,11 @@ internal object VpnXrayConfigFactory {
                 XrayConfigRequest(
                     appState = appState,
                     selectedServer = request.selectedServer,
-                    inbounds = buildVpnXrayInbounds(
+                    customConfig = request.customConfig,
+                    inbounds = if (managedProxy == null) emptyList() else buildVpnXrayInbounds(
                         appState = appState,
                         tunOptions = tunOptions,
-                        localProxyOptions = localProxyOptions,
+                        localProxyOptions = managedProxy,
                         appendHttpProxyOptions = appendHttpProxyOptions,
                     ),
                     dnsHosts = dnsHosts,
@@ -106,14 +109,16 @@ internal object VpnXrayConfigFactory {
             coreLogPaths = coreLogPaths,
             enableAccessLog = appState.enableAccessLog,
             dataDir = resourceFilePaths.dataDir,
-            hevSocks5TunnelConfig = buildVpnHevSocks5TunnelConfig(
-                dataDir = resourceFilePaths.dataDir,
-                coreLogPaths = coreLogPaths,
-                localProxyOptions = bridge ?: localProxyOptions,
-                tunOptions = tunOptions,
-                enableIpv6 = appState.enableIpv6,
-                useHevTun = appState.enableVpnHevTun,
-            ),
+            hevSocks5TunnelConfig = (bridge ?: localProxyOptions)?.let { socks ->
+                buildVpnHevSocks5TunnelConfig(
+                    dataDir = resourceFilePaths.dataDir,
+                    coreLogPaths = coreLogPaths,
+                    localProxyOptions = socks,
+                    tunOptions = tunOptions,
+                    enableIpv6 = appState.enableIpv6,
+                    useHevTun = appState.enableVpnHevTun,
+                )
+            },
         )
     }
 }

@@ -14,14 +14,19 @@ import engine.stats.XrayStatsApiListenAddress
 import engine.stats.resolveXrayStatsApiPort
 import engine.stats.xrayStatsApiExcludedPorts
 import engine.xray.XrayStatsApiConfig
-import engine.xray.xrayStatsApiTag
+import engine.xray.XrayStatsApiTag
+import engine.xray.customXrayConfig
+import engine.xray.objectValue
+import engine.xray.stringValue
 
 data class ProxyEngineStartRequest(
     val appState: AppState,
     val selectedServer: ProxyServerState,
     val xrayStatsApiListenAddress: String? = null,
     val xrayStatsApiPort: Int? = null,
-)
+) {
+    internal val customConfig by lazy { selectedServer.customXrayConfig() }
+}
 
 data class ProxyEngineStatus(
     val running: Boolean,
@@ -49,7 +54,7 @@ internal fun ProxyEngineStartRequest.xrayStatsApiConfig(): XrayStatsApiConfig? {
     return XrayStatsApiConfig(
         listenAddress = listenAddress,
         port = port,
-        apiTag = selectedServer.server.xrayStatsApiTag(),
+        apiTag = customConfig?.json?.objectValue("api")?.stringValue("tag") ?: XrayStatsApiTag,
     )
 }
 

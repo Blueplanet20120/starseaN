@@ -47,6 +47,14 @@
     <string name="common_empty">Здесь пока ничего нет~~~</string>
     <string name="common_unknown_group">Неизвестная группа</string>
     <string name="common_copied">Скопировано</string>
+    <string name="common_error_integer_range">Введите целое число от %1$d до %2$d</string>
+    <string name="common_error_invalid_cidr">Некорректный формат CIDR</string>
+    <string name="common_error_invalid_regex">Недопустимое регулярное выражение</string>
+    <string name="common_error_invalid_url">Введите действительный URL HTTP или HTTPS</string>
+    <string name="common_failed">Ошибка</string>
+    <string name="common_more_actions">Другие действия</string>
+    <string name="common_unavailable">Недоступно</string>
+    <string name="string_list_empty">Записи не добавлены</string>
     <string name="common_more">Еще</string>
     <string name="common_import_from_clipboard">Импортировать из буфера обмена</string>
     <string name="common_export_to_clipboard">Экспортировать в буфер обмена</string>
@@ -153,15 +161,12 @@
     <string name="settings_ignored_interfaces_summary">Введите по одному имени интерфейса в каждом элементе. Добавьте + в конце для сопоставления по префиксу, например wlan+.</string>
     <string name="settings_ignored_interfaces_none">Не выбрано</string>
     <string name="settings_ignored_interfaces_selected">Выбрано: {interfaces}</string>
-    <string name="settings_ignored_interfaces_empty">Игнорируемые интерфейсы не настроены</string>
     <string name="settings_ignored_interfaces_invalid">Используйте 1–15 байт UTF-8. Нельзя использовать пробелы, управляющие символы, слэши, кавычки и обратные слэши. Перед + должно быть имя.</string>
     <string name="settings_private_addresses">Приватные адреса</string>
     <string name="settings_private_addresses_summary">Трафик приватных адресов не направляется в ядро прокси. Вы можете настроить их ниже</string>
     <string name="settings_private_addresses_none">Не сконфигурировано</string>
     <string name="settings_private_addresses_selected">Записей: {count}</string>
     <string name="settings_private_addresses_input">Диапазон CIDR</string>
-    <string name="settings_private_addresses_invalid">Некорректный формат CIDR</string>
-    <string name="settings_private_addresses_empty">Диапазоны CIDR не добавлены</string>
     <string name="settings_traffic_stats_notification">Показывать статистику трафика</string>
     <string name="settings_traffic_stats_notification_summary">Выводить текущую скорость и общий объем трафика в шторке уведомлений</string>
     <string name="settings_ipv6_summary">Включить поддержку IPv6</string>
@@ -270,17 +275,13 @@
     <string name="settings_transparent_proxy_port">Порт прозрачного прокси</string>
     <string name="settings_fake_dns_summary">Включить подмену адресов FakeDNS</string>
     <string name="settings_proxy_dns">DNS для прокси-серверов</string>
-    <string name="settings_proxy_dns_empty">DNS для прокси не добавлен</string>
     <string name="settings_direct_dns">Прямой DNS (Direct DNS)</string>
-    <string name="settings_direct_dns_empty">Прямой DNS не добавлен</string>
     <string name="settings_direct_dns_domains">Домены для прямого DNS</string>
-    <string name="settings_direct_dns_domains_empty">Правила доменов для прямого DNS не добавлены</string>
     <string name="settings_direct_dns_resolve_proxy_server_domains">Разрешать прокси через прямой DNS</string>
     <string name="settings_direct_dns_resolve_proxy_server_domains_summary">Разрешать доменные имена прокси-серверов строго через прямой DNS</string>
     <string name="settings_dns_domain_invalid">Недопустимое правило DNS-домена</string>
     <string name="settings_dns_hosts">DNS hosts</string>
     <string name="settings_dns_hosts_format">Формат: domain:address1,address2,…</string>
-    <string name="settings_dns_hosts_empty">Локальные записи DNS hosts не добавлены</string>
     <string name="settings_dns_hosts_invalid">Некорректная запись DNS hosts</string>
     <string name="settings_dns_server_invalid">Недопустимый сервер DNS Xray</string>
 
@@ -323,10 +324,8 @@
     <string name="license_title">Сторонние лицензии</string>
 
     <string name="core_logs_title">Логи ядра</string>
-    <string name="access_logs_title">Логи доступа</string>
     <string name="logcat_logs_title">Logcat</string>
     <string name="logs_count">Записей: {count}</string>
-    <string name="logs_copied_to_clipboard">Логи скопированы в буфер обмена</string>
     <string name="logs_export">Экспорт логов</string>
     <string name="logs_exported">Логи успешно экспортированы</string>
     <string name="logs_export_failed">Не удалось экспортировать логи</string>
@@ -345,7 +344,6 @@
     <string name="proxy_app_list_mode_whitelist">Белый список (Только выбранные)</string>
     <string name="proxy_app_list_mode_global">Глобальный режим (Все приложения)</string>
     <string name="proxy_app_list_mode">Режим проксирования</string>
-    <string name="proxy_app_list_more_actions">Другие действия</string>
     <string name="proxy_app_list_show_system_apps">Показывать системные приложения</string>
     <string name="proxy_app_list_search_label">Поиск приложений</string>
     <string name="proxy_app_list_entry_summary">{package}</string>
@@ -366,7 +364,6 @@
     <string name="proxy_server_list_all">Все</string>
     <string name="proxy_server_list_search_label">Поиск серверов</string>
     <string name="proxy_server_list_add">Добавить сервер</string>
-    <string name="proxy_server_list_more">Другие действия</string>
     <string name="proxy_server_list_latency_test">Тест задержки (Ping)</string>
     <string name="proxy_server_list_real_connection_test">Тест реального соединения (HTTP)</string>
     <string name="proxy_server_list_option_layout">Отображение</string>
@@ -422,7 +419,6 @@
     <string name="proxy_server_list_service_held_by_rule">Приложение запущено и сейчас выключено по действующему правилу</string>
     <string name="proxy_server_list_select_first">Сначала выберите прокси-сервер</string>
     <string name="proxy_server_list_latency_result">{name} пинг: {latency}</string>
-    <string name="proxy_server_list_latency_failed">Тайм-аут</string>
     <string name="proxy_server_list_import_result">Успешно импортировано серверов: {serverCount}</string>
     <string name="proxy_server_config_invalid">Некорректный файл конфигурации</string>
     <string name="proxy_server_list_duplicates_deleted">Удалено дубликатов серверов: {count}</string>
@@ -575,7 +571,6 @@
     <string name="routing_ip_invalid">Недопустимое IP-правило</string>
     <string name="routing_process_label">Правила процессов приложений</string>
     <string name="routing_process_invalid">Недопустимое правило процесса</string>
-    <string name="routing_list_empty">Записи не добавлены</string>
     <string name="routing_port_label">Порт</string>
     <string name="routing_port_invalid">Недопустимый формат порта</string>
     <string name="routing_protocol_label">Тип протокола</string>
@@ -631,7 +626,6 @@
     <string name="deletion_confirmation_summary">Это действие нельзя отменить.</string>
     <string name="deletion_confirmation_delete_proxy_server">Удалить прокси-сервер</string>
     <string name="deletion_confirmation_delete_route">Удалить правило маршрутизации</string>
-    <string name="deletion_confirmation_delete_subscription_group">Удалить группу подписки</string>
     <string name="deletion_confirmation_delete_resource_file">Удалить файл ресурсов</string>
     <string name="common_update">Обновить</string>
     <string name="common_error_update_interval">Введите значение не менее 0,25 часа</string>
@@ -663,6 +657,7 @@
     <string name="settings_broadcast_control">Управление трансляциями</string>
     <string name="settings_broadcast_control_summary">Разрешить внешним трансляциям управлять службами приложения</string>
     <string name="settings_bpf2socks_bridge_port">Порт моста BPF2SOCKS</string>
+    <string name="settings_proxy_ports_conflict">Порты прокси должны различаться.</string>
     <string name="settings_root_socks5_port">Внутренний порт SOCKS5</string>
     <string name="settings_resource_file_update_queued">Добавлено в очередь обновления</string>
     <string name="settings_resource_file_updating">Обновление файла ресурсов</string>
@@ -717,7 +712,6 @@
     <string name="proxy_error_dialog_service_log">Журнал запуска</string>
     <string name="proxy_error_dialog_diagnostics">Рекомендуемые действия</string>
     <string name="proxy_error_dialog_copy">Копировать журнал</string>
-    <string name="proxy_error_dialog_copied">Скопировано в буфер обмена</string>
     <string name="shared_core_migration_title">Приложение обновлено</string>
     <string name="shared_core_migration_message">VPN и ROOT теперь используют встроенное ядро совместно. Удалить пользовательское ядро, чтобы освободить место? Позже его можно загрузить снова.</string>
     <string name="shared_core_migration_stop_root">Перед удалением служба ROOT будет остановлена.</string>

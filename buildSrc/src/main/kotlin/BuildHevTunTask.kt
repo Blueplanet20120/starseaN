@@ -163,13 +163,15 @@ abstract class BuildHevTunTask : DefaultTask() {
             .filter { file -> file.isFile && file.extension == "patch" }
             .sortedBy { file -> file.name }
             .forEach { patchFile ->
+                val lfPatch = temporaryDir.resolve(patchFile.name)
+                lfPatch.writeBytes(patchFile.readBytes().toString(Charsets.UTF_8).replace("\r\n", "\n").toByteArray(Charsets.UTF_8))
                 execOperations.exec {
                     workingDir = temporaryDir
                     environment("GIT_CEILING_DIRECTORIES", temporaryDir.parentFile.absolutePath)
                     commandLine(
                         "git", "apply", "--no-index",
                         "--directory=${patchedSourceDir.name}",
-                        patchFile.absolutePath,
+                        lfPatch.absolutePath,
                     )
                 }
             }

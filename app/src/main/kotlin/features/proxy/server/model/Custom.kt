@@ -101,6 +101,14 @@ internal fun customXrayConfigProxyServerHosts(value: String): List<String> {
     return outbounds?.customProxyServerHosts().orEmpty()
 }
 
+internal fun JsonArray.customProxyServerHosts(): List<String> {
+    return mapNotNull { element -> element as? JsonObject }
+        .filter { outbound -> outbound.stringValue("tag") !in CustomInfrastructureOutboundTags }
+        .flatMap { outbound -> outbound.proxyServerHosts() }
+        .map { host -> host.normalizedHostAddress() }
+        .toTrimmedNonEmptyDistinctList()
+}
+
 private fun customXrayConfigSummary(value: String): String {
     val outbounds = runCatching {
         parseCustomXrayConfigJsonObject(value)["outbounds"] as? JsonArray
@@ -117,14 +125,6 @@ private fun JsonArray.customProxyOutboundEndpoint(): CustomProxyOutboundEndpoint
     return outbounds.firstEndpoint { outbound -> outbound.stringValue("tag") == CustomProxyOutboundTag }
         ?: outbounds.firstEndpoint { outbound -> outbound.stringValue("tag") !in CustomFixedOutboundTags }
         ?: outbounds.firstOrNull()?.toProxyOutboundEndpoint()
-}
-
-private fun JsonArray.customProxyServerHosts(): List<String> {
-    return mapNotNull { element -> element as? JsonObject }
-        .filter { outbound -> outbound.stringValue("tag") !in CustomInfrastructureOutboundTags }
-        .flatMap { outbound -> outbound.proxyServerHosts() }
-        .map { host -> host.normalizedHostAddress() }
-        .toTrimmedNonEmptyDistinctList()
 }
 
 private fun List<JsonObject>.firstEndpoint(predicate: (JsonObject) -> Boolean): CustomProxyOutboundEndpoint? {

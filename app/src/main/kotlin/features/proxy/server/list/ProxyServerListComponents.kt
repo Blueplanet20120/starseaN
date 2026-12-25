@@ -267,7 +267,7 @@ internal fun ProxyServerListToolsMenu(
 ) {
     IconDropdownMenu(
         imageVector = MiuixIcons.More,
-        contentDescription = stringResource(R.string.proxy_server_list_more),
+        contentDescription = stringResource(R.string.common_more_actions),
         entries = proxyServerListToolMenuEntries(layout = layout, sort = sort),
         onAction = onAction,
     )

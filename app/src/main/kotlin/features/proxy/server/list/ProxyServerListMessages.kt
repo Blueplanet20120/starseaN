@@ -60,7 +60,7 @@ internal fun proxyServerListMessages(): ProxyServerListMessages {
         serviceHeldByRule = stringResource(R.string.proxy_server_list_service_held_by_rule),
         selectServerFirst = stringResource(R.string.proxy_server_list_select_first),
         latencyResultTemplate = stringResource(R.string.proxy_server_list_latency_result),
-        latencyFailed = stringResource(R.string.proxy_server_list_latency_failed),
+        latencyFailed = stringResource(R.string.common_failed),
         importResultTemplate = stringResource(R.string.proxy_server_list_import_result),
         copied = stringResource(R.string.common_copied),
         unsupported = stringResource(R.string.common_unsupported),

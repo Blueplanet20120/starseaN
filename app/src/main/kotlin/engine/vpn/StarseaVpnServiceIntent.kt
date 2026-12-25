@@ -195,14 +195,14 @@ internal fun Intent.readVpnServiceStartConfig(): VpnServiceStartConfig? {
             mode = getIntExtra(EXTRA_PROXY_APP_LIST_MODE, ProxyAppListModeGlobal),
             packageNames = getStringArrayExtra(EXTRA_PROXY_APP_LIST_PACKAGES)?.toList().orEmpty(),
         ),
-        localProxyOptions = LocalProxyOptions(
-            listenAddress = getStringExtra(EXTRA_LOCAL_PROXY_LISTEN_ADDRESS).orEmpty().ifBlank {
-                LocalProxyLoopbackAddress
-            },
-            port = getIntExtra(EXTRA_LOCAL_PROXY_PORT, VpnDefaults.LOCAL_PROXY_PORT),
-            username = getStringExtra(EXTRA_LOCAL_PROXY_USERNAME).orEmpty(),
-            password = getStringExtra(EXTRA_LOCAL_PROXY_PASSWORD).orEmpty(),
-        ),
+        localProxyOptions = getStringExtra(EXTRA_LOCAL_PROXY_LISTEN_ADDRESS)?.let { address ->
+            LocalProxyOptions(
+                listenAddress = address.ifBlank { LocalProxyLoopbackAddress },
+                port = getIntExtra(EXTRA_LOCAL_PROXY_PORT, VpnDefaults.LOCAL_PROXY_PORT),
+                username = getStringExtra(EXTRA_LOCAL_PROXY_USERNAME).orEmpty(),
+                password = getStringExtra(EXTRA_LOCAL_PROXY_PASSWORD).orEmpty(),
+            )
+        },
         appendHttpProxyOptions = VpnAppendHttpProxyOptions(
             enabled = getBooleanExtra(EXTRA_APPEND_HTTP_PROXY_ENABLED, false),
             port = getIntExtra(EXTRA_APPEND_HTTP_PROXY_PORT, VpnDefaults.VPN_APPEND_HTTP_PROXY_FALLBACK_PORT),
@@ -230,10 +230,12 @@ private fun Intent.writeStartConfig(config: VpnServiceStartConfig) {
     putExtra(EXTRA_XRAY_CONFIG_JSON, config.xrayConfigJson)
     putExtra(EXTRA_PROXY_APP_LIST_MODE, config.applicationPolicy.mode)
     putExtra(EXTRA_PROXY_APP_LIST_PACKAGES, config.applicationPolicy.packageNames.toTypedArray())
-    putExtra(EXTRA_LOCAL_PROXY_LISTEN_ADDRESS, config.localProxyOptions.listenAddress)
-    putExtra(EXTRA_LOCAL_PROXY_PORT, config.localProxyOptions.port)
-    putExtra(EXTRA_LOCAL_PROXY_USERNAME, config.localProxyOptions.username)
-    putExtra(EXTRA_LOCAL_PROXY_PASSWORD, config.localProxyOptions.password)
+    config.localProxyOptions?.let { proxy ->
+        putExtra(EXTRA_LOCAL_PROXY_LISTEN_ADDRESS, proxy.listenAddress)
+        putExtra(EXTRA_LOCAL_PROXY_PORT, proxy.port)
+        putExtra(EXTRA_LOCAL_PROXY_USERNAME, proxy.username)
+        putExtra(EXTRA_LOCAL_PROXY_PASSWORD, proxy.password)
+    }
     putExtra(EXTRA_APPEND_HTTP_PROXY_ENABLED, config.appendHttpProxyOptions.enabled)
     putExtra(EXTRA_APPEND_HTTP_PROXY_PORT, config.appendHttpProxyOptions.port)
     putExtra(EXTRA_ACCESS_LOG_PATH, config.coreLogPaths.accessLogPath)

@@ -361,7 +361,7 @@ fun SubscriptionGroupListPage(
         pendingGroupDeletion?.let { group ->
             DeleteConfirmationDialog(
                 show = true,
-                title = stringResource(R.string.deletion_confirmation_delete_subscription_group),
+                title = stringResource(R.string.subscription_delete_group),
                 onDismissRequest = { pendingGroupDeletion = null },
                 onConfirm = {
                     pendingGroupDeletion = null

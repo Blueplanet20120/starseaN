@@ -84,7 +84,7 @@ internal data class AndroidSubscriptionResponse(
 
 internal data class AndroidSubscriptionFetchOptions(
     val useRunningProxy: Boolean = false,
-    val fallbackProxy: LocalProxyOptions? = null,
+    val fallbackProxy: () -> LocalProxyOptions? = { null },
     val requestHeaders: Map<String, String>? = null,
     val ageSecretKey: String = "",
     val headers: Map<String, List<String>> = emptyMap(),
@@ -116,16 +116,16 @@ internal suspend fun AndroidSubscriptionFetchOptions.toProxy(): AndroidSubscript
     )
 }
 
-/** Resolve a usable loopback SOCKS proxy without querying VPN/ROOT service state. */
+/** Probe the running listener first. Only load the configured fallback if it is needed. */
 private suspend fun availableLocalProxy(
-    configuredOptions: LocalProxyOptions?,
+    fallback: () -> LocalProxyOptions?,
 ): LocalProxyOptions? = withContext(Dispatchers.IO) {
-    listOfNotNull(LocalProxyRuntime.current(), configuredOptions)
-        .distinct()
-        .firstOrNull { options ->
-            ensureActive()
-            options.acceptsSocksAuthentication()
-        }
+    val runtime = LocalProxyRuntime.current()
+    if (runtime != null && runtime.acceptsSocksAuthentication()) return@withContext runtime
+
+    ensureActive()
+    val configured = fallback()
+    configured?.takeIf { it != runtime && it.acceptsSocksAuthentication() }
 }
 
 private fun LocalProxyOptions.acceptsSocksAuthentication(): Boolean {

@@ -83,7 +83,7 @@ revision is separate from the frame protocol version, which remains 1. Other
 revisions are rejected, not negotiated.
 
 Capabilities depend on resolved netd/resolver interfaces and ready
-hooks/backend/query tracking, for every ABI. Compatible API 33+ systems
+hooks/backend/query tracking, for every ABI. Compatible API 30+ systems
 advertise mode bits 0–2; earlier systems advertise bits 0–1. Missing interfaces
 or failed initialization advertise zero modes. There is no architecture or
 build ID allowlist. The supervisor and helper evaluate BPF attachment

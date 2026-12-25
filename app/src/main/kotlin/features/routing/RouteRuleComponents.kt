@@ -354,7 +354,6 @@ private fun RouteRuleEditorContent(
     onNetworkChange: (RouteRuleNetwork) -> Unit,
     onOutboundChange: (RouteRuleOutboundOption) -> Unit,
 ) {
-    val emptyMessage = stringResource(R.string.routing_list_empty)
     val domainInvalidMessage = stringResource(R.string.routing_domain_invalid)
     val ipInvalidMessage = stringResource(R.string.routing_ip_invalid)
     val processInvalidMessage = stringResource(R.string.routing_process_invalid)
@@ -379,7 +378,6 @@ private fun RouteRuleEditorContent(
             title = stringResource(R.string.routing_domain_label),
             values = domains,
             onValuesChange = onDomainsChange,
-            emptyText = emptyMessage,
             validateInput = { routeDomainInputError(it, domainInvalidMessage) },
             modifier = Modifier.padding(bottom = 12.dp),
         )
@@ -388,7 +386,6 @@ private fun RouteRuleEditorContent(
             title = stringResource(R.string.routing_ip_label),
             values = ips,
             onValuesChange = onIpsChange,
-            emptyText = emptyMessage,
             validateInput = { routeIpInputError(it, ipInvalidMessage) },
             modifier = Modifier.padding(bottom = 12.dp),
         )
@@ -397,7 +394,6 @@ private fun RouteRuleEditorContent(
             title = stringResource(R.string.routing_process_label),
             values = process,
             onValuesChange = onProcessChange,
-            emptyText = emptyMessage,
             validateInput = { routeProcessInputError(it, processInvalidMessage) },
             modifier = Modifier.padding(bottom = 12.dp),
             headerActions = {

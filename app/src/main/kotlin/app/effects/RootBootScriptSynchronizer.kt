@@ -36,7 +36,11 @@ internal fun RootBootScriptSynchronizer(
             .distinctUntilChanged { previous, next -> previous.signature == next.signature }
             .conflate()
             .collect { refresh ->
-                val state = refresh.appState.withResolvedDynamicLocalProxyPort()
+                val state = refresh.appState.withResolvedDynamicLocalProxyPort(
+                    refresh.appState.proxyServers.firstOrNull { server ->
+                        server.id == refresh.appState.selectedProxyServerId
+                    },
+                )
                 if (state != refresh.appState) {
                     stateStore.update { currentState ->
                         if (currentState == refresh.appState) state else currentState

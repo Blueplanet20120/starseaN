@@ -2352,7 +2352,6 @@ struct starsead_bpf_program_backend {
 struct starsead_matcher_verified_pin {
     enum starsead_pin_id pin_id;
     uint64_t object_id;
-    unsigned char tag[STARSEAD_BPF_PROGRAM_TAG_SIZE];
 };
 
 struct starsead_matcher_verification {

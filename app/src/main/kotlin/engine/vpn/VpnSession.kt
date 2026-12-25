@@ -56,7 +56,7 @@ internal object VpnSession {
      * Publishes a session from the service process. Closing the result removes the file before
      * the lock is released, so an orderly stop never reads back as an interrupted session.
      */
-    fun open(context: Context, localProxyOptions: LocalProxyOptions): Closeable {
+    fun open(context: Context, localProxyOptions: LocalProxyOptions?): Closeable {
         val file = file(context)
         file.parentFile?.mkdirs()
         // A session that ended without an orderly stop leaves its file behind. Start from a new
@@ -66,7 +66,7 @@ internal object VpnSession {
         try {
             val lock = access.channel.lock()
             access.setLength(0L)
-            access.write(localProxyOptions.toSessionJson().toString().toByteArray(Charsets.UTF_8))
+            access.write((localProxyOptions?.toSessionJson() ?: JSONObject()).toString().toByteArray(Charsets.UTF_8))
             ownedHere = true
             return Closeable {
                 runCatching { file.delete() }
@@ -168,6 +168,7 @@ internal object VpnSession {
     /** The local proxy of the running session, or null when the tunnel serves none. */
     fun localProxyOptions(context: Context): LocalProxyOptions? {
         val record = readRecord(context) ?: return null
+        if (!record.has(KeyPort)) return null
         return LocalProxyOptions(
             listenAddress = record.optString(KeyListenAddress),
             port = record.optInt(KeyPort, 0),

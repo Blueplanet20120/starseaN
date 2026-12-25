@@ -30,6 +30,7 @@
 #include "../broker/io.h"
 #include "../broker/server.h"
 #include "../common/session.h"
+#include "../common/prepare.h"
 
 // NDK 27 drops these from the public header. They remain exported by libc.
 #pragma GCC visibility push(default)
@@ -271,7 +272,7 @@ void *background_runtime(void *) {
                 // checks BPF attachment compatibility at runtime.
                 if (hook_installed.load() && controller_constructed.load() && ae_backend_ready() &&
                     ae_query_tracking_ready())
-                    modes = platform_api >= 33 ? 7U : 3U;
+                    modes = ae_supported_modes(platform_api);
                 initialized = ae_runtime_init(
                     netd_instance, static_cast<uint32_t>(platform_api), modes, flags);
             }

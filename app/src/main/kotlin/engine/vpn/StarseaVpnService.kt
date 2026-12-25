@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit
 @SuppressLint("VpnServicePolicy")
 class StarseaVpnService : VpnService() {
     private var tunFileDescriptor: ParcelFileDescriptor? = null
+    @Volatile
     private var hevTunRuntime: HevTunRuntime? = null
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.IO)
@@ -58,6 +59,7 @@ class StarseaVpnService : VpnService() {
 
     @Volatile
     private var running = false
+    @Volatile
     private var session: Closeable? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -394,7 +396,9 @@ class StarseaVpnService : VpnService() {
     }
 
     private fun stopVpn(removeForeground: Boolean = true) {
-        stopNativeRuntimesBounded()
+        // The session is acquired before native startup, including starts that fail partway.
+        if (session != null) stopNativeRuntimesBounded()
+        hevTunRuntime = null
         runCatching {
             tunFileDescriptor?.close()
         }.onFailure { error ->
@@ -413,7 +417,7 @@ class StarseaVpnService : VpnService() {
 
     private fun stopNativeRuntimesBounded() {
         val tasks = buildList {
-            add("Hev TUN" to { hevTunRuntime?.stop() })
+            hevTunRuntime?.let { runtime -> add("Hev TUN" to { runtime.stop() }) }
             add("AndroidLibXrayLite" to { AndroidLibXrayLiteRuntime.stop() })
         }
         val completion = CountDownLatch(tasks.size)
