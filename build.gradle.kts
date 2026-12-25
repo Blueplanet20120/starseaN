@@ -8,4 +8,5 @@ plugins {
 
 tasks.register<UpdateResourceFileAssetsTask>("updateResourceFileAssets") {
     resourceFileAssetsDir.set(layout.projectDirectory.dir("app/build/generated/resourceFileAssets"))
+    fallbackAssetsDir.set(layout.projectDirectory.dir("gradle/resource-file-assets"))
 }
