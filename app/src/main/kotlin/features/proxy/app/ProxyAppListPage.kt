@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import app.modes.ProxyAppListModeBlacklist
 import app.modes.ProxyAppListModeGlobal
 import app.modes.ProxyAppListModeWhitelist
+import features.logs.AndroidAppLogger
 import features.proxy.app.model.name
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -382,6 +383,9 @@ fun ProxyAppListPage(
                                                 }
                                             }
                                             val finalMatched = matchedEntries.values.toList()
+                                            AndroidAppLogger.debug("AppScanner") {
+                                                "App scan completed | scanned=${snapshot.size} | matched=${finalMatched.size}"
+                                            }
                                             val finalKeys = expandSelectionToSharedUids(finalMatched.map { it.key }, appSelectionKeyGroups)
                                             val allKeys = snapshot.map { entry ->
                                                 "${entry.userId ?: 0}:${entry.packageName}"

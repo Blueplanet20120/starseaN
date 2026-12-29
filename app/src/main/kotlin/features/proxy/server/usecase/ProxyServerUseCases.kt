@@ -34,6 +34,7 @@ internal data class ProxyServerListSubscriptionUpdate(
     val urlCount: Int,
     val servers: List<ProxyServer<*>>,
     val remoteName: String? = null,
+    val skippedInsecureCount: Int = 0,
 )
 
 internal data class SubscriptionGroupFetchIdentity(
@@ -63,6 +64,7 @@ internal fun SubscriptionGroupState.subscriptionFetchIdentity(): SubscriptionGro
 internal data class ProxyServerListSubscriptionFailure(
     val groupId: Int,
     val error: Throwable,
+    val skippedInsecureCount: Int = 0,
 )
 
 internal data class ProxyServerListSubscriptionUpdateResult(
@@ -73,6 +75,7 @@ internal data class ProxyServerListSubscriptionUpdateResult(
     val updatedGroupCount: Int = updates.size
     val failedGroupCount: Int = failures.size
     val importedServerCount: Int = updates.sumOf { update -> update.servers.size }
+    val skippedInsecureCount: Int = updates.sumOf { it.skippedInsecureCount } + failures.sumOf { it.skippedInsecureCount }
 }
 
 internal data class ProxyServerListDuplicateDeleteResult(

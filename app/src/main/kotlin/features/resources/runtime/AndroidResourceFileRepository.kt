@@ -208,9 +208,7 @@ internal class AndroidResourceFileRepository(
         val notifier = AndroidResourceFileDownloadNotifier(appContext)
         val downloadProxy = options.toDownloadProxy()
         if (downloadProxy != null) {
-            AndroidResourceFileLogger.info(
-                "Xray-core update will use local proxy ${downloadProxy.host}:${downloadProxy.port}",
-            )
+            AndroidResourceFileLogger.debug("Downloading Xray-core via local proxy")
         }
         val zipFile = java.io.File.createTempFile("libv2ray-", ".aar", appContext.cacheDir)
         val result = runCatching {
@@ -269,9 +267,7 @@ internal class AndroidResourceFileRepository(
         val notifier = AndroidResourceFileDownloadNotifier(appContext)
         val downloadProxy = options.toDownloadProxy()
         if (downloadProxy != null) {
-            AndroidResourceFileLogger.info(
-                "Resource file update will use local proxy ${downloadProxy.host}:${downloadProxy.port}",
-            )
+            AndroidResourceFileLogger.debug("Downloading resource via local proxy")
         }
         val result = runCatching {
             downloads.forEachIndexed { index, download ->
@@ -300,7 +296,7 @@ internal class AndroidResourceFileRepository(
             runCatching { notifier.dismiss() }
         }.onFailure { error ->
             if (error is AndroidResourceFileDownloadCancelledException) {
-                AndroidResourceFileLogger.info("Resource file update cancelled")
+                AndroidResourceFileLogger.debug("Resource update cancelled")
                 runCatching { notifier.dismiss() }
             } else {
                 AndroidResourceFileLogger.error("Failed to update resource files", error)

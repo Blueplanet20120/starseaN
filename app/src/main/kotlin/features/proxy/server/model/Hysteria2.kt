@@ -100,8 +100,9 @@ data class Hysteria2(
 
     override fun parse(url: Url): Hysteria2 = parse(url.toString())
 
-    internal fun parse(value: String): Hysteria2 {
-        val parsed = parseHysteria2Url(value)
+    internal fun parse(value: String): Hysteria2 = parse(parseHysteria2Url(value))
+
+    internal fun parse(parsed: Hysteria2Url): Hysteria2 {
         val url = parsed.url
         //standard
         this.remarks = url.proxyUrlRemarks()
@@ -118,9 +119,6 @@ data class Hysteria2(
         // Xray requires TLS for HY2, including legacy links that specified security=none.
         require(url.parameters["security"].orEmpty().lowercase() in setOf("", "none", "tls")) {
             "Unsupported Hysteria2 security"
-        }
-        require(Hysteria2InsecureKeys.none { key -> url.parameters.getAll(key).orEmpty().any { it.isEnabledFlag() } }) {
-            "Hysteria2 insecure is not supported"
         }
         this.pinSHA256 = url.parameters["pinSHA256"] ?: ""
         this.alpn = url.parameters["alpn"].orEmpty()
@@ -216,15 +214,6 @@ data class Hysteria2(
         validateOptionalAlpn(alpn)
         validateOptionalFingerprint(fp)
         validateOptionalSha256(pinSHA256, "certificate fingerprint")
-    }
-}
-
-internal val Hysteria2InsecureKeys = setOf("insecure", "allowInsecure", "allow_insecure")
-
-private fun String.isEnabledFlag(): Boolean {
-    return when (trim().lowercase()) {
-        "1", "true", "yes", "on" -> true
-        else -> false
     }
 }
 

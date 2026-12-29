@@ -392,6 +392,7 @@ internal fun SettingsProxyModeSections(
     runMode: Int,
     localProxySettingsSummary: String,
     enableTrafficStatsNotification: Boolean,
+    enableVpnAppBypass: Boolean,
     enableVpnAppendHttpProxy: Boolean,
     enableVpnHevTun: Boolean,
     enableAutoConnect: Boolean,
@@ -406,6 +407,7 @@ internal fun SettingsProxyModeSections(
     privateAddressCidrsSummary: String,
     onOpenLocalProxySettings: () -> Unit,
     onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
+    onEnableVpnAppBypassChange: (Boolean) -> Unit,
     onEnableVpnAppendHttpProxyChange: (Boolean) -> Unit,
     onEnableVpnHevTunChange: (Boolean) -> Unit,
     onEnableAutoConnectChange: (Boolean) -> Unit,
@@ -443,6 +445,12 @@ internal fun SettingsProxyModeSections(
                     summary = stringResource(R.string.settings_traffic_stats_notification_summary),
                     checked = enableTrafficStatsNotification,
                     onCheckedChange = onEnableTrafficStatsNotificationChange,
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.settings_vpn_allow_bypass),
+                    summary = stringResource(R.string.settings_vpn_allow_bypass_summary),
+                    checked = enableVpnAppBypass,
+                    onCheckedChange = onEnableVpnAppBypassChange,
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     SwitchPreference(

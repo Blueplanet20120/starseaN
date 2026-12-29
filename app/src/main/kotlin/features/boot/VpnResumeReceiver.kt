@@ -28,7 +28,7 @@ class VpnResumeReceiver : BroadcastReceiver() {
                 BootAutoConnect.resume(appContext)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
-                AndroidAppLogger.error(LogTag, "Failed to resume the VPN Service", error)
+                AndroidAppLogger.error(LogTag, "VPN resume failed", error)
             } finally {
                 pendingResult.finish()
             }

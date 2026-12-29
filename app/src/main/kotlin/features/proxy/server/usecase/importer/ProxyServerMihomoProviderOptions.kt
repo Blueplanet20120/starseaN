@@ -5,7 +5,7 @@ package features.proxy.server.usecase.importer
 
 import features.proxy.server.model.HTTP
 import features.proxy.server.model.Hysteria2
-import features.proxy.server.model.Hysteria2InsecureKeys
+import features.proxy.server.model.ProxyUrlInsecureKeys
 import features.proxy.server.model.ProxyServer
 import features.proxy.server.model.Shadowsocks
 import features.proxy.server.model.Socks
@@ -212,7 +212,7 @@ internal fun String.withMihomoProviderUrlOverrides(options: List<MihomoProviderO
     val query = substring(queryIndex + 1, fragmentIndex).split('&').filterNot { entry ->
         val key = entry.substringBefore('=')
         val decoded = runCatching { URLDecoder.decode(key, Charsets.UTF_8.name()) }.getOrDefault(key)
-        Hysteria2InsecureKeys.any { it.equals(decoded, ignoreCase = true) }
+        ProxyUrlInsecureKeys.any { it.equals(decoded, ignoreCase = true) }
     }.joinToString("&")
     return substring(0, queryIndex) + (if (query.isEmpty()) "" else "?$query") + substring(fragmentIndex)
 }

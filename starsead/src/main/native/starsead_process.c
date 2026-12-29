@@ -1192,9 +1192,12 @@ int starsead_process_spawn_system(
             system_set_nonblocking(stderr_pipe[0]) != 0) goto spawn_failed;
     } else if (spec->output_mode == STARSEAD_PROCESS_OUTPUT_APPEND_CORE_LOG) {
         char path[STARSEAD_MAX_PATH];
-        if (starsead_process_core_log_path(spec, path, sizeof(path)) != 0 ||
-            starsead_log_open_append_fd(
-                path, &output_fd, error, error_size) != STARSEAD_LOG_OK) goto spawn_failed;
+        if (starsead_process_core_log_path(spec, path, sizeof(path)) != 0) {
+            starsead_error_copy(error, error_size, "invalid core log path");
+            goto spawn_cleanup;
+        }
+        if (starsead_log_open_append_fd(
+                path, &output_fd, error, error_size) != STARSEAD_LOG_OK) goto spawn_cleanup;
     } else {
         output_fd = open("/dev/null", O_WRONLY | O_CLOEXEC);
         if (output_fd < 0) goto spawn_failed;
@@ -1262,12 +1265,15 @@ int starsead_process_spawn_system(
 #endif
     return 0;
 
-spawn_failed:
+spawn_failed: {
+    int saved_errno = errno;
+    starsead_error_format(error, error_size, "errno=%d (%s)", saved_errno, strerror(saved_errno));
+}
+spawn_cleanup:
     system_spawn_close_pipe(stdout_pipe);
     system_spawn_close_pipe(stderr_pipe);
     system_spawn_close_pipe(status_pipe);
     system_spawn_close_fd(&output_fd);
-    starsead_error_copy(error, error_size, "process spawn failed");
     return STARSEAD_CONFIG_IO;
 #else
     starsead_error_copy(error, error_size, "system process spawn is unavailable");

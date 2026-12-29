@@ -14,10 +14,31 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import utils.encodeUrlSafeBase64OptionalPadding
 import utils.proxyUrlRemarks
+
+internal fun decodeLegacyVMess(payload: String): ParsedProxyUrl {
+    val json = ProxyServer.json
+    val server = json.decodeFromString<LegacyVMess>(payload).convertToAEAD()
+    if (server.tlsParameters == null) return ParsedProxyUrl(server)
+    val fields = json.parseToJsonElement(payload) as? JsonObject ?: return ParsedProxyUrl(server)
+    val insecure = ProxyUrlInsecureKeys.any { key ->
+        (fields[key] as? JsonPrimitive)?.content?.isEnabledFlag() == true
+    }
+    val checkPins = insecure || fields["pinSHA256"]?.let { it !is JsonNull } == true
+    if (!checkPins) return ParsedProxyUrl(server)
+    val pins = listOf("pcs", "pinSHA256").mapNotNull { key ->
+        val value = fields[key] ?: return@mapNotNull null
+        if (value !is JsonPrimitive || !value.isString) throw InvalidTlsPinException()
+        value.content
+    }
+    return server.withTlsPins(pins)
+}
 
 @Serializable
 data class LegacyVMess(

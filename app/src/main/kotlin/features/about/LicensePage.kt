@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import ui.layout.AdaptiveTopAppBar
 import features.about.license.Library
 import features.about.license.decodeAboutLibraries
+import features.logs.AndroidAppLogger
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageScrollModifiers
 import app.R
@@ -54,7 +55,7 @@ fun LicensePage(
             val libs = decodeAboutLibraries(jsonString)
             value = libs.libraries
         } catch (e: Exception) {
-            e.printStackTrace()
+            AndroidAppLogger.warn("Licenses", "Failed to load dependency list", e)
         }
     }
 

@@ -380,6 +380,7 @@ private fun SettingsContent(
                     runMode = appState.runMode,
                     localProxySettingsSummary = localProxySettingsSummary,
                     enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
+                    enableVpnAppBypass = appState.enableVpnAppBypass,
                     enableVpnAppendHttpProxy = appState.enableVpnAppendHttpProxy,
                     enableVpnHevTun = appState.enableVpnHevTun,
                     enableAutoConnect = appState.enableAutoConnect,
@@ -395,6 +396,9 @@ private fun SettingsContent(
                     onOpenLocalProxySettings = { sheetState.openLocalProxySettings(appState) },
                     onEnableTrafficStatsNotificationChange = { enabled ->
                         updateAppState { state -> state.copy(enableTrafficStatsNotification = enabled) }
+                    },
+                    onEnableVpnAppBypassChange = { enabled ->
+                        updateAppState { state -> state.copy(enableVpnAppBypass = enabled) }
                     },
                     onEnableVpnAppendHttpProxyChange = { enabled ->
                         updateAppState { state -> state.copy(enableVpnAppendHttpProxy = enabled) }

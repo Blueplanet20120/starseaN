@@ -42,6 +42,7 @@ internal data class VpnServiceStartConfig(
     val ipv6Address: String? = null,
     val ipv6PrefixLength: Int = defaultIpv6TunAddress.prefixLength,
     val enableIpv6: Boolean = false,
+    val allowBypass: Boolean = false,
     val enableLocalDns: Boolean = true,
     val dnsServers: List<String>,
     val xrayConfigJson: String,
@@ -83,6 +84,7 @@ internal object VpnXrayConfigFactory {
             enableIpv6 = appState.enableIpv6,
             ipv6Address = if (appState.enableIpv6) tunOptions.ipv6Address.address else null,
             ipv6PrefixLength = tunOptions.ipv6Address.prefixLength,
+            allowBypass = appState.enableVpnAppBypass,
             enableLocalDns = appState.effectiveLocalDnsEnabled,
             dnsServers = tunOptions.dnsServers,
             xrayConfigJson = XrayConfigFactory.buildXrayConfig(

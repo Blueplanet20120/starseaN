@@ -12,6 +12,10 @@ internal object AndroidResourceFileLogger {
         AndroidAppLogger.info(Tag, message)
     }
 
+    fun debug(message: String) {
+        AndroidAppLogger.debug(Tag, message)
+    }
+
     fun warn(message: String, error: Throwable? = null) {
         AndroidAppLogger.warn(Tag, message, error)
     }

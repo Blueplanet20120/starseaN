@@ -57,6 +57,8 @@ internal class RootBootScriptUseCase(
         return install(state)
     }
 
+    suspend fun uninstallForVpnSwitch() = lifecycleLock.withLifecycleLock { controller.removeBoot() }
+
     suspend fun uninstall(rootAccessVerified: Boolean = false): RootBootScriptResult {
         if (!rootAccessVerified && !rootAccess.hasRootAccess()) {
             return RootBootScriptResult.RootUnavailable

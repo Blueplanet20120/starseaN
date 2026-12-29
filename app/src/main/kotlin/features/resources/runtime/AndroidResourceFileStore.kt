@@ -118,7 +118,7 @@ internal class AndroidResourceFileStore(
             runCatching { restoreBundled(kind) }
                 .onFailure { error ->
                     AndroidResourceFileLogger.warn(
-                        "Failed to restore bundled resource file: ${kind.fileName}",
+                        "Bundled resource restore failed | kind=${kind.name}",
                         error,
                     )
                 }

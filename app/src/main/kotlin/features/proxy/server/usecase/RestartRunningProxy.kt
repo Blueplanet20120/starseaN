@@ -40,6 +40,7 @@ internal fun AppState.proxyConnectionRevision(): List<Any?> {
         tunVpnDns,
         tunIpv4Cidr,
         tunIpv6Cidr,
+        enableVpnAppBypass,
         enableVpnAppendHttpProxy,
         enableVpnHevTun,
         transparentProxyPort,

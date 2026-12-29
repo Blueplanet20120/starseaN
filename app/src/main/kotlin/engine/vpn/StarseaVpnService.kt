@@ -41,6 +41,7 @@ import utils.toTrimmedNonEmptyDistinctList
 import java.io.Closeable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 @SuppressLint("VpnServicePolicy")
 class StarseaVpnService : VpnService() {
@@ -106,7 +107,7 @@ class StarseaVpnService : VpnService() {
                             // the system's VPN binding keeps the process alive from here on.
                             stopForegroundNotification()
                         }.onFailure { error ->
-                            AndroidAppLogger.error(LogTag, "Failed to start VPN Service", error)
+                            AndroidAppLogger.error(LogTag, "VPN start failed", error)
                             stopVpn()
                             stopSelfOnMain(startId)
                         }
@@ -279,9 +280,10 @@ class StarseaVpnService : VpnService() {
         config.hevSocks5TunnelConfig?.let { hevConfig ->
             val runtime = hevTunRuntime ?: HevTunRuntime().also { hevTunRuntime = it }
             runtime.start(hevConfig, tunFd)
-            AndroidAppLogger.info(LogTag, "Started Hev TUN with VPN file descriptor")
         }
         running = true
+        val tun = if (config.hevSocks5TunnelConfig == null) "native" else "hev"
+        AndroidAppLogger.info(LogTag, "VPN started | core=xray | tun=$tun")
     }
 
     private fun establishTun(config: VpnServiceStartConfig): ParcelFileDescriptor {
@@ -309,6 +311,7 @@ class StarseaVpnService : VpnService() {
 
         builder.applyApplicationPolicy(config)
         builder.applyAppendHttpProxy(config)
+        if (config.allowBypass) builder.allowBypass()
 
         return builder.establish() ?: error(getString(R.string.error_vpn_tunnel_establish_failed))
     }
@@ -343,17 +346,12 @@ class StarseaVpnService : VpnService() {
 
             else -> Unit
         }
-        AndroidAppLogger.info(LogTag, "Excluded self package from VPN routing: $selfPackageName")
         return this
     }
 
     private fun Builder.applyAppendHttpProxy(config: VpnServiceStartConfig): Builder {
         if (config.appendHttpProxyOptions.enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             setHttpProxy(ProxyInfo.buildDirectProxy(LocalProxyLoopbackAddress, config.appendHttpProxyOptions.port))
-            AndroidAppLogger.info(
-                LogTag,
-                "Appended VPN HTTP proxy: $LocalProxyLoopbackAddress:${config.appendHttpProxyOptions.port}",
-            )
         }
         return this
     }
@@ -397,28 +395,33 @@ class StarseaVpnService : VpnService() {
 
     private fun stopVpn(removeForeground: Boolean = true) {
         // The session is acquired before native startup, including starts that fail partway.
-        if (session != null) stopNativeRuntimesBounded()
+        val runtimesStopped = session == null || stopNativeRuntimesBounded()
         hevTunRuntime = null
-        runCatching {
+        val tunClosed = runCatching {
             tunFileDescriptor?.close()
         }.onFailure { error ->
             AndroidAppLogger.warn(LogTag, "Failed to close VPN TUN file descriptor", error)
-        }
+        }.isSuccess
         tunFileDescriptor = null
+        val wasRunning = running
         running = false
-        runCatching {
+        val sessionClosed = runCatching {
             session?.close()
         }.onFailure { error ->
             AndroidAppLogger.warn(LogTag, "Failed to close the VPN session", error)
-        }
+        }.isSuccess
         session = null
         if (removeForeground) stopForegroundNotification()
+        if (wasRunning && runtimesStopped && tunClosed && sessionClosed) {
+            AndroidAppLogger.info(LogTag, "VPN stopped")
+        }
     }
 
-    private fun stopNativeRuntimesBounded() {
+    private fun stopNativeRuntimesBounded(): Boolean {
+        val failed = AtomicBoolean()
         val tasks = buildList {
             hevTunRuntime?.let { runtime -> add("Hev TUN" to { runtime.stop() }) }
-            add("AndroidLibXrayLite" to { AndroidLibXrayLiteRuntime.stop() })
+            add("AndroidLibXrayLite" to { if (!AndroidLibXrayLiteRuntime.stop()) failed.set(true) })
         }
         val completion = CountDownLatch(tasks.size)
         val threads = tasks.map { (name, action) ->
@@ -426,7 +429,8 @@ class StarseaVpnService : VpnService() {
                 runCatching {
                     action()
                 }.onFailure { error ->
-                    AndroidAppLogger.warn(LogTag, "Failed to stop $name while stopping VPN Service", error)
+                    failed.set(true)
+                    AndroidAppLogger.warn(LogTag, "VPN runtime stop failed | runtime=$name", error)
                 }.also {
                     completion.countDown()
                 }
@@ -445,7 +449,9 @@ class StarseaVpnService : VpnService() {
                     "Timed out stopping VPN runtime after ${RuntimeShutdownTimeoutMillis}ms: ${thread.name}",
                 )
             }
+            return false
         }
+        return !failed.get()
     }
 
     companion object {

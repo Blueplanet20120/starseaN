@@ -99,7 +99,7 @@ internal class StarseadClient(
                 stream::accept,
             )
             if (result.stderr.isNotBlank()) {
-                runCatching { AndroidAppLogger.warn(LogTag, "root_watch exit=${result.errno} stderr=${result.stderr.take(512)}") }
+                runCatching { AndroidAppLogger.warn(LogTag, "ROOT startup watch wrote to stderr | exit=${result.errno}") }
             }
             stream.runningSnapshot?.let { return it }
             if (stream.retryWhenUnbound) {
@@ -127,8 +127,7 @@ internal class StarseadClient(
         }.getOrElse { error ->
             AndroidAppLogger.error(
                 LogTag,
-                "invalid_control_response request=$requestId errno=${result.errno} " +
-                    "stdout=${result.stdout} stderr=${result.stderr}",
+                "Invalid ROOT control response | request=$requestId | exit=${result.errno}",
                 error,
             )
             throw error
@@ -187,7 +186,7 @@ internal class StarseadClient(
             if (terminalEventReceived) return WatchTermination.FinalEvent
             if (notRunningReceived) return WatchTermination.NotRunning
             if (!initialReceived && result.stderr.isNotBlank()) {
-                AndroidAppLogger.warn(LogTag, "starsead watch disconnected: ${result.stderr}")
+                AndroidAppLogger.warn(LogTag, "ROOT status watch disconnected | exit=${result.errno}")
             }
             return WatchTermination.Disconnected
         }

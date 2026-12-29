@@ -1669,10 +1669,14 @@ static int system_runtime_run(const char *config_path, bool initial_start, bool 
     sigaddset(&blocked, SIGTERM);
     sigaddset(&blocked, SIGINT);
     sigaddset(&blocked, SIGCHLD);
-    if (sigprocmask(SIG_BLOCK, &blocked, &previous) != 0) {
+    // Inherited SIG_IGN would auto-reap children and leave their pidfds readable.
+    struct sigaction child_action = {.sa_handler = SIG_DFL};
+    sigemptyset(&child_action.sa_mask);
+    if (sigaction(SIGCHLD, &child_action, NULL) != 0 ||
+        sigprocmask(SIG_BLOCK, &blocked, &previous) != 0) {
         *has_early_result = true;
         (void)system_start_result(early_result, STARSEAD_CONTROL_RESULT_START_FAILED,
-            "failed to block supervisor signals", NULL);
+            "failed to initialize supervisor signals", NULL);
         return 1;
     }
 

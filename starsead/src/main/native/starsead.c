@@ -81,8 +81,6 @@ static int system_run_start(
     (void)context;
     int session = system_prepare_session();
     if (session != 0) return session < 0 ? -1 : 0;
-    starsead_log_stderr(STARSEAD_LOG_LEVEL_INFO, STARSEAD_COMPONENT_RUNTIME,
-        "entering supervisor runtime: mode=start");
     int status = starsead_runtime_start_system(
         config_path, has_early_result, early_result);
     system_log_early_result("start", status, *has_early_result, early_result);
@@ -97,8 +95,6 @@ static int system_run_monitor(
     (void)context;
     int session = system_prepare_session();
     if (session != 0) return session < 0 ? -1 : 0;
-    starsead_log_stderr(STARSEAD_LOG_LEVEL_INFO, STARSEAD_COMPONENT_RUNTIME,
-        "entering supervisor runtime: mode=monitor");
     int status = starsead_runtime_monitor_system(
         config_path, has_early_result, early_result);
     system_log_early_result("monitor", status, *has_early_result, early_result);
@@ -113,8 +109,6 @@ static int system_run_boot(
     (void)context;
     int session = system_prepare_session();
     if (session != 0) return session < 0 ? -1 : 0;
-    starsead_log_stderr(STARSEAD_LOG_LEVEL_INFO, STARSEAD_COMPONENT_RUNTIME,
-        "entering supervisor runtime: mode=boot");
     int status = starsead_runtime_boot_system(
         config_path, has_early_result, early_result);
     system_log_early_result("boot", status, *has_early_result, early_result);

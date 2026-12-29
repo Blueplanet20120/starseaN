@@ -55,7 +55,7 @@ internal class VpnXrayEngine(
             )
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            AndroidAppLogger.error(LogTag, "Failed to start VPN Service", error)
+            AndroidAppLogger.error(LogTag, "VPN start request failed", error)
             throw error
         }
     }

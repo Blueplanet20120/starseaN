@@ -52,7 +52,7 @@ class RootQuickSettingsOperationService : Service() {
                 if (intent != null && intent.hasExtra(ShouldRunExtra) && runMode != RunModeVpnService) {
                     val shouldRun = intent.getBooleanExtra(ShouldRunExtra, false)
                     runCatching {
-                        AndroidAppLogger.info(LogTag, "root_tile_foreground runMode=$runMode shouldRun=$shouldRun")
+                        AndroidAppLogger.debug(LogTag) { "ROOT tile toggle | mode=$runMode | should_run=$shouldRun" }
                     }
                     ProxyQuickSettingsTileService.runToggle(this@RootQuickSettingsOperationService, runMode, shouldRun)
                 } else {

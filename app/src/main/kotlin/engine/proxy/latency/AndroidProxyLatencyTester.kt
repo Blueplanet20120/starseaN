@@ -7,7 +7,6 @@ import android.content.Context
 import android.os.SystemClock
 import app.AppState
 import app.ProxyServerState
-import features.logs.AndroidAppLogger
 import engine.xray.XrayConfigRequest
 import engine.xray.XraySpeedTestConfigFactory
 import engine.xray.initializeAndroidXrayCoreEnvironment
@@ -30,10 +29,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import libv2ray.Libv2ray
-import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.UnknownHostException
 
 internal class AndroidProxyLatencyTester(
     context: Context,
@@ -62,7 +59,6 @@ internal class AndroidProxyLatencyTester(
                 bestMillis = millis
             }
         }
-        AndroidAppLogger.debug(LogTag, "TCP latency test serverId=${server.id} result=${bestMillis}ms")
         return bestMillis
     }
 
@@ -78,13 +74,6 @@ internal class AndroidProxyLatencyTester(
                 ),
             )
             Libv2ray.measureOutboundDelay(configJson, appState.connectionTestUrl)
-        }.onSuccess { millis ->
-            AndroidAppLogger.debug(LogTag, "Real connection latency test serverId=${server.id} result=${millis}ms")
-        }.onFailure { error ->
-            AndroidAppLogger.warn(
-                LogTag,
-                "Real connection latency test failed serverId=${server.id}: ${error.logSummary()}",
-            )
         }.getOrDefault(FailedDelayMillis)
     }
 
@@ -95,23 +84,8 @@ internal class AndroidProxyLatencyTester(
                 socket.connect(InetSocketAddress(host, port), TcpConnectTimeoutMillis)
                 SystemClock.elapsedRealtime() - startedAt
             }
-        }.onFailure { error ->
-            when (error) {
-                is UnknownHostException -> AndroidAppLogger.debug(LogTag, "Unknown host for TCP latency test: $host")
-                is IOException -> AndroidAppLogger.debug(LogTag, "TCP latency test IO failure: $host:$port ${error.message}")
-                else -> AndroidAppLogger.warn(LogTag, "TCP latency test failed: $host:$port ${error.logSummary()}")
-            }
         }.getOrDefault(FailedDelayMillis)
     }
-}
-
-private fun Throwable.logSummary(): String {
-    val type = this::class.simpleName.orEmpty().ifBlank { "Throwable" }
-    val detail = message
-        ?.replace(WhitespaceRegex, " ")
-        ?.trim()
-        .orEmpty()
-    return if (detail.isEmpty()) type else "$type: $detail"
 }
 
 enum class ProxyServerLatencyTestMode {
@@ -156,8 +130,6 @@ private fun endpoint(host: String, port: String): ProxyServerEndpoint? {
         ?.let { ProxyServerEndpoint(it, parsedPort) }
 }
 
-private const val LogTag = "ProxyLatencyTest"
 private const val FailedDelayMillis = -1L
 private const val TcpConnectAttempts = 2
 private const val TcpConnectTimeoutMillis = 3_000
-private val WhitespaceRegex = Regex("\\s+")

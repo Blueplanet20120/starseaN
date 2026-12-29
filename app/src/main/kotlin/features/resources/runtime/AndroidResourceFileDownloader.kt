@@ -38,7 +38,7 @@ internal class AndroidResourceFileDownloader {
                     downloadWithRetries(url, target, proxy, onProgress)
                     return
                 } catch (_: IOException) {
-                    AndroidResourceFileLogger.info("Proxy download failed, falling back to direct connection")
+                    AndroidResourceFileLogger.debug("Retrying resource download directly")
                 }
             }
         }
@@ -72,7 +72,7 @@ internal class AndroidResourceFileDownloader {
                 lastError = error
                 if (route == null) throw error
                 target.delete()
-                AndroidResourceFileLogger.info("Proxy download failed, falling back to direct connection")
+                AndroidResourceFileLogger.debug("Retrying resource download directly")
             }
         }
         throw lastError ?: error("Download failed")
@@ -309,7 +309,7 @@ internal class AndroidResourceFileDownloader {
                 try {
                     return fetchTextWithRetries(url, proxy, extraHeaders)
                 } catch (_: IOException) {
-                    AndroidResourceFileLogger.info("Proxy download failed, falling back to direct connection")
+                    AndroidResourceFileLogger.debug("Retrying resource download directly")
                 }
             }
         }
@@ -380,7 +380,7 @@ internal class AndroidResourceFileDownloader {
                 try {
                     return resolveRedirectChainOnce(url, proxy)
                 } catch (_: IOException) {
-                    AndroidResourceFileLogger.info("Proxy download failed, falling back to direct connection")
+                    AndroidResourceFileLogger.debug("Retrying resource download directly")
                 }
             }
         }

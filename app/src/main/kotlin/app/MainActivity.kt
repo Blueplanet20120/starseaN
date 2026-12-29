@@ -277,6 +277,7 @@ class MainActivity : FragmentActivity() {
                         result = result,                        existingUrlTemplate = appString(R.string.subscription_install_existing_url),
                         successTemplate = appString(R.string.proxy_server_list_subscription_update_result),
                         failedTemplate = appString(R.string.proxy_server_list_subscription_update_result_with_failed),
+                        skippedInsecureTemplate = appString(R.string.proxy_server_list_skipped_insecure),
                     ),
 
                 )

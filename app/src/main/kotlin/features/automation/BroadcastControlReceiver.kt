@@ -36,7 +36,7 @@ class BroadcastControlReceiver : BroadcastReceiver() {
                 if (error is CancellationException) {
                     throw error
                 }
-                AndroidAppLogger.error(LogTag, "Broadcast control ${command.actionName} failed unexpectedly", error)
+                AndroidAppLogger.error(LogTag, "Broadcast command failed unexpectedly | action=${command.actionName}", error)
             } finally {
                 pendingResult.finish()
             }
@@ -60,7 +60,7 @@ private class BroadcastControlHandler(
             context = appContext,
             rootAccess = rootAccess,
             requestVpnPermission = {
-                AndroidAppLogger.warn(LogTag, "Broadcast control cannot request VPN permission in the background")
+                AndroidAppLogger.warn(LogTag, "VPN permission required for broadcast control")
                 false
             },
         )
@@ -70,7 +70,7 @@ private class BroadcastControlHandler(
     suspend fun handle(command: BroadcastControlCommand) {
         val configuredState = stateStore.state.value
         if (!configuredState.enableBroadcastControl) {
-            AndroidAppLogger.warn(LogTag, "Ignored ${command.actionName} because broadcast control is disabled")
+            AndroidAppLogger.debug(LogTag) { "Broadcast control disabled | action=${command.actionName}" }
             return
         }
 
@@ -80,7 +80,7 @@ private class BroadcastControlHandler(
                 gateway = AndroidBroadcastUpdateGateway(appContext as StarseaApplication),
             )
         ) {
-            AndroidAppLogger.info(LogTag, "Broadcast control ${command.actionName} dispatched")
+            AndroidAppLogger.debug(LogTag) { "Broadcast command dispatched | action=${command.actionName}" }
             return
         }
 
@@ -137,11 +137,11 @@ private class BroadcastControlHandler(
                         localProxyPort = result.appState?.localProxyPort ?: state.localProxyPort,
                     )
                 }
-                AndroidAppLogger.info(LogTag, "Broadcast control ${command.actionName} completed: running=${result.proxyRunning}")
+                AndroidAppLogger.info(LogTag, "Broadcast command completed | action=${command.actionName} running=${result.proxyRunning}")
             }
 
             ProxyServiceResult.MissingServer -> {
-                AndroidAppLogger.warn(LogTag, "Broadcast control ${command.actionName} ignored because no proxy server is selected")
+                AndroidAppLogger.warn(LogTag, "No proxy server selected | action=${command.actionName}")
             }
 
             is ProxyServiceResult.Failed -> {
@@ -149,7 +149,7 @@ private class BroadcastControlHandler(
                     throw result.error
                 }
                 stateStore.update { state -> state.copy(proxyRunning = false) }
-                AndroidAppLogger.error(LogTag, "Broadcast control ${command.actionName} failed", result.error)
+                AndroidAppLogger.error(LogTag, "Broadcast command failed | action=${command.actionName}", result.error)
             }
         }
     }

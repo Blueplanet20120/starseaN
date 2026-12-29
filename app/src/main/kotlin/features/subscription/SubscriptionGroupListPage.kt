@@ -89,6 +89,7 @@ fun SubscriptionGroupListPage(
     val subscriptionUpdateResultTemplate = stringResource(R.string.proxy_server_list_subscription_update_result)
     val subscriptionUpdateResultWithFailedTemplate =
         stringResource(R.string.proxy_server_list_subscription_update_result_with_failed)
+    val skippedInsecureTemplate = stringResource(R.string.proxy_server_list_skipped_insecure)
     val duplicateNameTemplate = stringResource(R.string.subscription_group_name_duplicate)
     val invalidSubscriptionUrlMessage = stringResource(R.string.subscription_invalid_url)
     var editingGroupId by remember { mutableStateOf<Int?>(null) }
@@ -309,6 +310,7 @@ fun SubscriptionGroupListPage(
                                         updateAppState = updateAppState,
                                         successTemplate = subscriptionUpdateResultTemplate,
                                         failedTemplate = subscriptionUpdateResultWithFailedTemplate,
+                                        skippedInsecureTemplate = skippedInsecureTemplate,
                                         duplicateNameTemplate = duplicateNameTemplate,
                                     )
                                 }
@@ -385,6 +387,7 @@ private fun updateSubscriptionGroup(
     updateAppState: ((AppState) -> AppState) -> Unit,
     successTemplate: String,
     failedTemplate: String,
+    skippedInsecureTemplate: String,
     duplicateNameTemplate: String,
 ) {
     if (group.url.isBlank()) return
@@ -408,6 +411,7 @@ private fun updateSubscriptionGroup(
                 result = result,
                 successTemplate = successTemplate,
                 failedTemplate = failedTemplate,
+                skippedInsecureTemplate = skippedInsecureTemplate,
             ),
         )
     }
