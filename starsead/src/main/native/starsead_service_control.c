@@ -222,9 +222,12 @@ enum starsead_service_action starsead_service_control_on_boot_wifi(
     enum starsead_wifi_transition transition,
     const struct starsead_wifi_identity *identity) {
     /* The baseline still dedups later events exactly as a manual start does. Boot has no
-       "disconnected from a network" event, so only a connected baseline is evaluated. */
-    (void)starsead_service_control_on_wifi(runtime, transition, identity);
-    if (runtime == NULL || transition != STARSEAD_WIFI_TRANSITION_BASELINE_CONNECTED ||
+       "disconnected from a network" event, so only a connected baseline is evaluated.
+       Record it directly: on_wifi would apply the rules and consume the action. */
+    if (runtime == NULL) return STARSEAD_SERVICE_ACTION_NONE;
+    bool connected = transition == STARSEAD_WIFI_TRANSITION_BASELINE_CONNECTED;
+    starsead_service_control_baseline(runtime, connected, identity);
+    if (!connected ||
         runtime->config == NULL || !runtime->config->enabled ||
         !runtime->config->wifi.enabled || !starsead_wifi_identity_valid(identity)) {
         return STARSEAD_SERVICE_ACTION_NONE;
