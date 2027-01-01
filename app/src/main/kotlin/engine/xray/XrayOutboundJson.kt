@@ -112,11 +112,11 @@ internal fun buildXrayBurstObservatory(appState: AppState, selectors: List<Strin
 }
 
 internal fun AppState.xrayDirectOutboundDomainStrategy(): String {
-    return when {
-        enableIpv6 && enableIpv6Prefer -> "UseIPv6v4"
-        enableIpv6 -> "UseIP"
-        else -> "UseIPv4"
-    }
+    return if (enableIpv6) xrayDualStackDomainStrategy() else "UseIPv4"
+}
+
+internal fun AppState.xrayDualStackDomainStrategy(): String {
+    return if (enableIpv6 && enableIpv6Prefer) "UseIPv6v4" else "UseIPv4v6"
 }
 
 private fun buildProxyOutbound(appState: AppState, outboundServer: XrayProxyOutboundServer): JsonObject {
@@ -149,25 +149,24 @@ private fun buildProxyOutbound(appState: AppState, outboundServer: XrayProxyOutb
 }
 
 private fun JsonObject.applyProxyOutboundSettings(appState: AppState, remoteDns: List<String>?): JsonObject {
-    if (stringValue("protocol") == ProxyServerConstants.PROTOCOL_WIREGUARD) {
+    val configured = if (stringValue("protocol") == ProxyServerConstants.PROTOCOL_WIREGUARD && remoteDns != null) {
         val settings = objectValue("settings") ?: buildJsonObject {}
-        return updated {
+        updated {
             put(
                 "settings",
                 settings.updated {
-                    put("domainStrategy", appState.wireguardDomainStrategy())
-                    if (remoteDns != null) {
-                        putJsonArray("remoteDNS") {
-                            remoteDns.forEach { add(it) }
-                        }
+                    putJsonArray("remoteDNS") {
+                        remoteDns.forEach { add(it) }
                     }
                 },
             )
         }
+    } else {
+        this
     }
 
-    return withSockopt {
-        put("domainStrategy", appState.xrayDirectOutboundDomainStrategy())
+    return configured.withSockopt {
+        put("domainStrategy", appState.xrayDualStackDomainStrategy())
     }
 }
 
@@ -181,7 +180,7 @@ internal fun buildSimpleOutbound(tag: String, protocol: String): JsonObject {
 internal fun buildDnsOutbound(appState: AppState): JsonObject = buildJsonObject {
     put("tag", XrayTags.DNS_OUT)
     put("protocol", XrayProtocols.DNS)
-    if (appState.effectiveFakeDnsEnabled) {
+    if (!appState.enableIpv6 || appState.effectiveFakeDnsEnabled) {
         // Empty client AAAA replies without restricting the core's own IPv6 lookups.
         putJsonObject("settings") {
             putJsonArray("rules") {
@@ -235,7 +234,7 @@ private fun buildFragmentOutbound(appState: AppState): JsonObject {
             },
         )
     }.withSockopt {
-        put("domainStrategy", appState.xrayDirectOutboundDomainStrategy())
+        put("domainStrategy", appState.xrayDualStackDomainStrategy())
     }
 }
 
@@ -276,14 +275,6 @@ private fun JsonObject.withHysteriaHopDialerProxyTag(tag: String): JsonObject {
 
 private fun JsonObject.withSockopt(block: JsonObjectBuilder.() -> Unit): JsonObject {
     return updatedNestedObject("streamSettings", "sockopt", block)
-}
-
-private fun AppState.wireguardDomainStrategy(): String {
-    return when {
-        enableIpv6 && enableIpv6Prefer -> "ForceIPv6v4"
-        enableIpv6 -> "ForceIP"
-        else -> "ForceIPv4"
-    }
 }
 
 private fun String.toMuxConcurrency(): Int {

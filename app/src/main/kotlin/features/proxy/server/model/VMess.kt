@@ -21,6 +21,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import utils.encodeUrlSafeBase64OptionalPadding
 import utils.proxyUrlRemarks
+import utils.userInfoOrNull
 
 internal fun decodeLegacyVMess(payload: String): ParsedProxyUrl {
     val json = ProxyServer.json
@@ -185,7 +186,7 @@ data class VMess(
 
     override fun parse(url: Url): VMess {
         this.remarks = url.proxyUrlRemarks()
-        this.id = url.user ?: ""
+        this.id = url.userInfoOrNull().orEmpty()
         this.server = url.proxyUrlHost()
         this.port = url.port.toString()
         this.encryption = url.parameters["encryption"] ?: "auto"

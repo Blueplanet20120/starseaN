@@ -28,7 +28,9 @@ import app.LocalAppServices
 import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalUpdateAppState
+import app.ProxyServerState
 import app.R
+import app.SubscriptionGroupState
 import app.collectAppState
 import app.proxyServerOutboundTag
 import features.proxy.server.display.displayNameById
@@ -123,9 +125,8 @@ fun RoutingPage(
         defaultProxyServerTemplate,
     ) {
         val groupNames = appState.subscriptionGroups.displayNameById(defaultGroupName)
-        (fixedOutboundOptions + appState.proxyServers.filterNot { proxyServer ->
-            proxyServer.server.isCustomProxyServer()
-        }.map { proxyServer ->
+        val servers = appState.proxyServers.routeOutboundServers(appState.subscriptionGroups)
+        (fixedOutboundOptions + servers.map { proxyServer ->
             RouteRuleOutboundOption(
                 tag = proxyServer.proxyServerOutboundTag(),
                 label = proxyServer.displayNameWithGroup(
@@ -396,6 +397,19 @@ fun RoutingPage(
             }
         },
     )
+}
+
+private fun List<ProxyServerState>.routeOutboundServers(
+    groups: List<SubscriptionGroupState>,
+): Sequence<ProxyServerState> {
+    val byGroup = groups.associate { it.id to mutableListOf<ProxyServerState>() }
+    val ungrouped = mutableListOf<ProxyServerState>()
+    for (server in this) {
+        if (server.server.isCustomProxyServer()) continue
+        val members = byGroup[server.groupId] ?: ungrouped
+        members += server
+    }
+    return byGroup.values.asSequence().flatten() + ungrouped
 }
 
 @Composable

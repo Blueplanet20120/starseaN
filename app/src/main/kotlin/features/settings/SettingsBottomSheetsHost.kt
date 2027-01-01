@@ -194,6 +194,7 @@ internal fun SettingsBottomSheetsHost(
         enableDnsParallelQuery = sheetState.dnsSettingsDraft.enableDnsParallelQuery,
         enableDnsServeStale = sheetState.dnsSettingsDraft.enableDnsServeStale,
         enableDnsValidateRegion = sheetState.dnsSettingsDraft.enableDnsValidateRegion,
+        dnsUseSystemHosts = sheetState.dnsSettingsDraft.dnsUseSystemHosts,
         dnsHosts = sheetState.dnsSettingsDraft.dnsHosts,
         onEnableVpnLocalDnsChange = { enabled ->
             sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(
@@ -229,9 +230,12 @@ internal fun SettingsBottomSheetsHost(
         onEnableDnsValidateRegionChange = {
             sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(enableDnsValidateRegion = it)
         },
+        onDnsUseSystemHostsChange = {
+            sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(dnsUseSystemHosts = it)
+        },
         onDnsHostsChange = { sheetState.dnsSettingsDraft = sheetState.dnsSettingsDraft.copy(dnsHosts = it) },
         onDismissRequest = { sheetState.showDnsSettings = false },
-        onSave = { enableVpnLocalDns, enableFakeDns, fakeDnsIpv4Pool, enableResolveProxyServerDomain, proxyDns, directDns, directDnsDomains, enableDirectDnsForProxyServerDomains, enableDnsParallelQuery, enableDnsServeStale, enableDnsValidateRegion, dnsHosts ->
+        onSave = { enableVpnLocalDns, enableFakeDns, fakeDnsIpv4Pool, enableResolveProxyServerDomain, proxyDns, directDns, directDnsDomains, enableDirectDnsForProxyServerDomains, enableDnsParallelQuery, enableDnsServeStale, enableDnsValidateRegion, dnsUseSystemHosts, dnsHosts ->
             saveAndApply { state ->
                 state.copy(
                     enableVpnLocalDns = enableVpnLocalDns,
@@ -245,6 +249,7 @@ internal fun SettingsBottomSheetsHost(
                     enableDnsParallelQuery = enableDnsParallelQuery,
                     enableDnsServeStale = enableDnsServeStale,
                     enableDnsValidateRegion = enableDnsValidateRegion,
+                    dnsUseSystemHosts = dnsUseSystemHosts,
                     dnsHosts = dnsHosts,
                 )
             }

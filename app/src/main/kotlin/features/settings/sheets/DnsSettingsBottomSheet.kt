@@ -53,6 +53,7 @@ internal fun DnsSettingsBottomSheet(
     enableDnsParallelQuery: Boolean,
     enableDnsServeStale: Boolean,
     enableDnsValidateRegion: Boolean,
+    dnsUseSystemHosts: Boolean,
     dnsHosts: List<String>,
     onEnableFakeDnsChange: (Boolean) -> Unit,
     onFakeDnsIpv4PoolChange: (String) -> Unit,
@@ -64,6 +65,7 @@ internal fun DnsSettingsBottomSheet(
     onEnableDnsParallelQueryChange: (Boolean) -> Unit,
     onEnableDnsServeStaleChange: (Boolean) -> Unit,
     onEnableDnsValidateRegionChange: (Boolean) -> Unit,
+    onDnsUseSystemHostsChange: (Boolean) -> Unit,
     onDnsHostsChange: (List<String>) -> Unit,
     onDismissRequest: () -> Unit,
     onSave: (
@@ -74,6 +76,7 @@ internal fun DnsSettingsBottomSheet(
         List<String>,
         List<String>,
         List<String>,
+        Boolean,
         Boolean,
         Boolean,
         Boolean,
@@ -118,6 +121,7 @@ internal fun DnsSettingsBottomSheet(
                         enableDnsParallelQuery,
                         enableDnsServeStale,
                         enableDnsValidateRegion,
+                        dnsUseSystemHosts,
                         dnsHostEntries,
                     )
                 },
@@ -224,6 +228,12 @@ internal fun DnsSettingsBottomSheet(
                 summary = stringResource(R.string.settings_dns_validate_region_summary),
                 checked = enableDnsValidateRegion,
                 onCheckedChange = onEnableDnsValidateRegionChange,
+            )
+            SwitchPreference(
+                title = stringResource(R.string.settings_dns_use_system_hosts),
+                summary = stringResource(R.string.settings_dns_use_system_hosts_summary),
+                checked = dnsUseSystemHosts,
+                onCheckedChange = onDnsUseSystemHostsChange,
             )
         }
     }

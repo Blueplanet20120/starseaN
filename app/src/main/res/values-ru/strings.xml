@@ -286,6 +286,8 @@
     <string name="settings_dns_hosts_format">Формат: domain:address1,address2,…</string>
     <string name="settings_dns_hosts_invalid">Некорректная запись DNS hosts</string>
     <string name="settings_dns_server_invalid">Недопустимый сервер DNS Xray</string>
+    <string name="settings_dns_use_system_hosts">Использовать системный файл hosts</string>
+    <string name="settings_dns_use_system_hosts_summary">Загружать записи hosts при запуске</string>
 
     <string name="option_follow_system">Системный</string>
     <string name="option_light">Светлая</string>
@@ -529,7 +531,7 @@
     <string name="proxy_validation_sha256_invalid">Значение SHA-256 должно состоять из 64 шестнадцатеричных (hex) символов</string>
     <string name="proxy_validation_json_object_required">Поле {field} должно быть валидным JSON-объектом</string>
     <string name="proxy_validation_reality_public_key_invalid">Reality PublicKey должно быть URL-safe base64 строкой 32-байтного публичного ключа X25519</string>
-    <string name="proxy_validation_xray_user_id_invalid">User ID должен быть в формате UUID либо короче {max} байт</string>
+    <string name="proxy_validation_xray_user_id_invalid">ID пользователя должен быть UUID или строкой длиной до {max} байт. Для маршрутизации можно добавить двоеточие и четыре шестнадцатеричные цифры.</string>
     <string name="proxy_validation_invalid_vless_encryption">Недопустимый формат шифрования VLESS</string>
     <string name="proxy_validation_vless_padding_boundary_invalid">Конфигурация паддинга VLESS должна начинаться и заканчиваться заполнением (padding)</string>
     <string name="proxy_validation_vless_padding_format_invalid" tools:ignore="TypographyDashes">Паддинг или задержка VLESS должны задаваться в формате: probability-min-max</string>

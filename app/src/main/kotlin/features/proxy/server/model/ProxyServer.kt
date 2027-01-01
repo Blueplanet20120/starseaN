@@ -8,8 +8,10 @@ import io.ktor.http.ParametersBuilder
 import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.parsing.ParseException
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNames
 import utils.decodeFlexibleBase64OrNull
 import utils.encodeUrlSafeBase64OptionalPadding
 import utils.toProxyUrlRemarks
@@ -140,7 +142,8 @@ private fun Url.hasInsecureTlsFlag(): Boolean =
     ProxyUrlInsecureKeys.any { key -> parameters.getAll(key).orEmpty().any(String::isEnabledFlag) }
 
 private fun ProxyServer<*>.withUrlPins(url: Url): ParsedProxyUrl {
-    if (!url.hasInsecureTlsFlag()) return ParsedProxyUrl(this)
+    // MASQUE ignores insecure. An automatic certificate pin would replace WARP's public key check.
+    if (this is Masque || !url.hasInsecureTlsFlag()) return ParsedProxyUrl(this)
     // Links without TLS keep importing as before; there is no certificate to pin.
     if (this !is Hysteria2 && tlsParameters == null) return ParsedProxyUrl(this)
     val parameters = url.parameters
@@ -238,6 +241,7 @@ internal fun unsupportedProxyServerUrl(url: Url): Nothing {
     throw ParseException("Unsupported ProxyServer url protocol: ${url.protocol.name}")
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class V2RayParameters(
     // standard
@@ -268,7 +272,8 @@ data class V2RayParameters(
     var headerType: String? = "none",
     // XDRIVE
     var xdriveService: String? = null,
-    var xdriveRemoteFolder: String? = null,
+    @JsonNames("xdriveRemoteFolder")
+    var xdriveEndpoint: String? = null,
     var xdriveSecrets: String? = null,
     var xdriveExtra: String? = null,
 ) {

@@ -328,6 +328,8 @@
     <string name="settings_dns_hosts_format">Định dạng: tênmiền:địachỉ1,địachỉ2,…</string>
     <string name="settings_dns_hosts_invalid">Mục DNS hosts không hợp lệ</string>
     <string name="settings_dns_server_invalid">Máy chủ DNS Xray không hợp lệ</string>
+    <string name="settings_dns_use_system_hosts">Dùng tệp hosts của hệ thống</string>
+    <string name="settings_dns_use_system_hosts_summary">Tải các mục trong tệp hosts khi khởi động</string>
 
     <!-- Options -->
     <string name="option_follow_system">Theo hệ thống</string>
@@ -578,7 +580,7 @@
     <string name="proxy_validation_sha256_invalid">SHA-256 phải là giá trị hex 64 chữ số</string>
     <string name="proxy_validation_json_object_required">{field} phải là đối tượng JSON</string>
     <string name="proxy_validation_reality_public_key_invalid">Reality PublicKey phải là base64 URL-safe của khóa công khai X25519 32 byte</string>
-    <string name="proxy_validation_xray_user_id_invalid">ID người dùng phải là UUID hoặc chuỗi nhỏ hơn {max} byte</string>
+    <string name="proxy_validation_xray_user_id_invalid">ID người dùng phải là UUID hoặc chuỗi tối đa {max} byte. Có thể thêm dấu hai chấm và 4 chữ số thập lục phân để định tuyến.</string>
     <string name="proxy_validation_invalid_vless_encryption">Phương thức mã hóa VLESS không hợp lệ</string>
     <string name="proxy_validation_vless_padding_boundary_invalid">Cấu hình padding VLESS phải bắt đầu và kết thúc bằng padding</string>
     <string name="proxy_validation_vless_padding_format_invalid" tools:ignore="TypographyDashes">Padding hoặc delay VLESS phải theo định dạng probability-min-max</string>

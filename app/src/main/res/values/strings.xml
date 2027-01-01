@@ -308,6 +308,8 @@
     <string name="settings_dns_serve_stale_summary">Return expired cached answers and refresh them in the background</string>
     <string name="settings_dns_validate_region">Validate region</string>
     <string name="settings_dns_validate_region_summary">Use proxy DNS if the direct DNS answer does not match the region rule</string>
+    <string name="settings_dns_use_system_hosts">Use system hosts</string>
+    <string name="settings_dns_use_system_hosts_summary">Load system hosts entries at startup</string>
     <string name="settings_probe">Connection probing</string>
     <string name="settings_probe_summary">Connection tests, Observatory</string>
     <string name="settings_connection_test">Connection test</string>
@@ -572,7 +574,7 @@
     <string name="proxy_editor_transport_xhttp">XHTTP settings</string>
     <string name="proxy_editor_xdrive_service">Storage service</string>
     <string name="proxy_editor_xdrive_service_default">Default</string>
-    <string name="proxy_editor_xdrive_remote_folder">Remote folder</string>
+    <string name="proxy_editor_xdrive_endpoint">Storage endpoint</string>
     <string name="proxy_editor_xdrive_secrets">Secrets (comma-separated)</string>
     <string name="proxy_editor_xdrive_extra">XDRIVE Extra raw JSON, format: { XDRIVEObject }</string>
     <string name="proxy_editor_xhttp_mode">XHTTP mode</string>
@@ -630,7 +632,7 @@
     <string name="proxy_validation_sha256_invalid">SHA-256 value must be 64-character hex</string>
     <string name="proxy_validation_json_object_required">{field} must be a JSON object</string>
     <string name="proxy_validation_reality_public_key_invalid">Reality PublicKey must be URL-safe base64 for a 32-byte X25519 public key</string>
-    <string name="proxy_validation_xray_user_id_invalid">User ID must be a UUID or shorter than {max} bytes</string>
+    <string name="proxy_validation_xray_user_id_invalid">Use a UUID or a string of up to {max} bytes. An optional route suffix uses a colon and four hexadecimal digits.</string>
     <string name="proxy_validation_invalid_vless_encryption">Invalid VLESS encryption format</string>
     <string name="proxy_validation_vless_padding_boundary_invalid">VLESS padding config must start and end with padding</string>
     <string name="proxy_validation_vless_padding_format_invalid" tools:ignore="TypographyDashes">VLESS padding or delay must be probability-min-max</string>

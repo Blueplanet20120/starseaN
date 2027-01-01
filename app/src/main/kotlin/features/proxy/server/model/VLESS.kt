@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import utils.proxyUrlRemarks
+import utils.userInfoOrNull
 
 @Serializable
 data class VLESS(
@@ -49,7 +50,7 @@ data class VLESS(
 
     override fun parse(url: Url): VLESS {
         this.remarks = url.proxyUrlRemarks()
-        this.id = url.user ?: ""
+        this.id = url.userInfoOrNull().orEmpty()
         this.server = url.proxyUrlHost()
         this.port = url.port.toString()
         this.encryption = url.parameters["encryption"] ?: "none"

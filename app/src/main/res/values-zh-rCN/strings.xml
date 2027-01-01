@@ -308,6 +308,8 @@
     <string name="settings_dns_serve_stale_summary">返回过期缓存并在后台刷新</string>
     <string name="settings_dns_validate_region">校验地区</string>
     <string name="settings_dns_validate_region_summary">直连解析结果不符合地区规则时，使用代理 DNS</string>
+    <string name="settings_dns_use_system_hosts">使用系统 hosts</string>
+    <string name="settings_dns_use_system_hosts_summary">启动时加载系统 hosts 记录</string>
     <string name="settings_probe">连接探测</string>
     <string name="settings_probe_summary">连接测试、连接观测</string>
     <string name="settings_connection_test">连接测试</string>
@@ -572,7 +574,7 @@
     <string name="proxy_editor_transport_xdrive">传输配置（xdriveSettings）</string>
     <string name="proxy_editor_xdrive_service">存储服务</string>
     <string name="proxy_editor_xdrive_service_default">默认</string>
-    <string name="proxy_editor_xdrive_remote_folder">远程目录</string>
+    <string name="proxy_editor_xdrive_endpoint">存储端点</string>
     <string name="proxy_editor_xdrive_secrets">密钥（逗号分隔）</string>
     <string name="proxy_editor_xdrive_extra">XDRIVE Extra 原始 JSON，格式：{ XDRIVEObject }</string>
     <string name="proxy_editor_xhttp_mode">XHTTP 模式</string>
@@ -630,7 +632,7 @@
     <string name="proxy_validation_sha256_invalid">SHA-256 必须是 64 位十六进制值</string>
     <string name="proxy_validation_json_object_required">{field} 必须是 JSON 对象</string>
     <string name="proxy_validation_reality_public_key_invalid">Reality PublicKey 必须是 32 字节 X25519 公钥的 URL-safe base64</string>
-    <string name="proxy_validation_xray_user_id_invalid">用户 ID 必须是 UUID 或小于 {max} 字节的字符串</string>
+    <string name="proxy_validation_xray_user_id_invalid">用户 ID 必须是 UUID 或不超过 {max} 字节的字符串。可在末尾加冒号和 4 位十六进制路由值。</string>
     <string name="proxy_validation_invalid_vless_encryption">VLESS 加密方式无效</string>
     <string name="proxy_validation_vless_padding_boundary_invalid">VLESS padding 配置必须以 padding 开始并以 padding 结束</string>
     <string name="proxy_validation_vless_padding_format_invalid" tools:ignore="TypographyDashes">VLESS padding 或 delay 必须为 probability-min-max</string>

@@ -160,25 +160,30 @@ internal class ResourceFileUpdateCoordinator(
     val results: SharedFlow<ResourceFileUpdateResult> = mutableResults.asSharedFlow()
 
     fun enqueue(request: ResourceFileUpdateRequest): Boolean = synchronized(lock) {
-        if (request.targets.isEmpty()) return false
-        if (request is ResourceFileUpdateRequest.All && mutableState.value.isBusy) return false
-        val busyTargets = buildSet {
-            running?.request?.targets?.let(::addAll)
-            pending.forEach { entry -> addAll(entry.request.targets) }
-        }
-        if (request.targets.any(busyTargets::contains)) return false
-
-        pending.addLast(
+        enqueueLocked(
             ResourceFileUpdateQueueEntry(
                 id = nextEntryId++,
                 request = request,
             ),
         )
+    }
+
+    private fun enqueueLocked(entry: ResourceFileUpdateQueueEntry): Boolean {
+        val request = entry.request
+        if (request.targets.isEmpty()) return false
+        if (request is ResourceFileUpdateRequest.All && mutableState.value.isBusy) return false
+        val busyTargets = buildSet {
+            running?.request?.targets?.let(::addAll)
+            pending.forEach { addAll(it.request.targets) }
+        }
+        if (request.targets.any(busyTargets::contains)) return false
+
+        pending.addLast(entry)
         publishStateLocked()
         if (worker?.isActive != true) {
             worker = scope.launch { drainQueue() }
         }
-        true
+        return true
     }
 
     // Broadcast updates wait for UI work rather than silently dropping a busy All request.
@@ -187,19 +192,25 @@ internal class ResourceFileUpdateCoordinator(
         isStillValid: () -> Boolean = { true },
     ): ResourceFileUpdateResult? = coroutineScope {
         if (request.targets.isEmpty()) return@coroutineScope null
+        val entry = synchronized(lock) {
+            ResourceFileUpdateQueueEntry(
+                id = nextEntryId++,
+                request = request,
+            )
+        }
         val completion = async(start = CoroutineStart.UNDISPATCHED) {
-            results.first { it.request === request }
+            results.first { it.entry === entry }
         }
         var accepted = false
         try {
             while (!accepted) {
                 state.first { !it.isBusy }
                 if (!isStillValid()) return@coroutineScope null
-                accepted = enqueue(request)
+                accepted = synchronized(lock) { enqueueLocked(entry) }
             }
             completion.await()
         } catch (error: CancellationException) {
-            if (accepted) cancel(request)
+            if (accepted) cancel(entry)
             throw error
         } finally {
             completion.cancel()
@@ -208,11 +219,11 @@ internal class ResourceFileUpdateCoordinator(
 
     fun cancelAll() = cancel(null)
 
-    private fun cancel(request: ResourceFileUpdateRequest?) = synchronized(lock) {
-        val removed = pending.filter { request == null || it.request === request }
+    private fun cancel(entry: ResourceFileUpdateQueueEntry?) = synchronized(lock) {
+        val removed = pending.filter { entry == null || it === entry }
         pending.removeAll(removed.toSet())
         removed.forEach { mutableResults.tryEmit(ResourceFileUpdateResult.Cancelled(it)) }
-        if (running != null && (request == null || running?.request === request)) {
+        if (running != null && (entry == null || running === entry)) {
             runningJob?.cancel()
             cancelRunning()
         }

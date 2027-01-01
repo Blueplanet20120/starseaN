@@ -365,7 +365,7 @@ internal fun LazyListScope.v2rayServerTransport(params: V2RayParameters, allowXd
         ) {
             Column {
                 val serviceOptions = remember {
-                    val options = listOf("", DefaultXdriveService, "s3", "template", "local")
+                    val options = listOf("", DefaultXdriveService, "s3", "db", "template", "local")
                     val current = params.xdriveService.orEmpty()
                     if (current.isNotBlank() && current !in options) listOf(current) + options else options
                 }
@@ -387,11 +387,11 @@ internal fun LazyListScope.v2rayServerTransport(params: V2RayParameters, allowXd
                     },
                 )
                 TextField(
-                    label = stringResource(R.string.proxy_editor_xdrive_remote_folder),
-                    state = rememberTextFieldState(initialText = params.xdriveRemoteFolder.orEmpty()),
+                    label = stringResource(R.string.proxy_editor_xdrive_endpoint),
+                    state = rememberTextFieldState(initialText = params.xdriveEndpoint.orEmpty()),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     inputTransformation = InputTransformation {
-                        params.xdriveRemoteFolder = asCharSequence().toString()
+                        params.xdriveEndpoint = asCharSequence().toString()
                     },
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     onKeyboardAction = { focusManager.clearFocus() },

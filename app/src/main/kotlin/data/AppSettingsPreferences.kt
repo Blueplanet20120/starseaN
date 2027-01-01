@@ -221,6 +221,7 @@ internal class AppSettingsPreferences(
             enableDnsParallelQuery = preferences.getBoolean(KeyEnableDnsParallelQuery, defaults.enableDnsParallelQuery),
             enableDnsServeStale = preferences.getBoolean(KeyEnableDnsServeStale, defaults.enableDnsServeStale),
             enableDnsValidateRegion = preferences.getBoolean(KeyEnableDnsValidateRegion, defaults.enableDnsValidateRegion),
+            dnsUseSystemHosts = preferences.getBoolean(KeyDnsUseSystemHosts, defaults.dnsUseSystemHosts),
             dnsHosts = preferences.getStringList(KeyDnsHosts, defaults.dnsHosts),
             connectionTestUrl = preferences.getString(KeyConnectionTestUrl, defaults.connectionTestUrl)
                 ?: defaults.connectionTestUrl,
@@ -360,6 +361,7 @@ internal class AppSettingsPreferences(
             .putBoolean(KeyEnableDnsParallelQuery, state.enableDnsParallelQuery)
             .putBoolean(KeyEnableDnsServeStale, state.enableDnsServeStale)
             .putBoolean(KeyEnableDnsValidateRegion, state.enableDnsValidateRegion)
+            .putBoolean(KeyDnsUseSystemHosts, state.dnsUseSystemHosts)
             .putStringList(KeyDnsHosts, state.dnsHosts)
             .putString(KeyConnectionTestUrl, state.connectionTestUrl)
             .putInt(KeyConnectionTestConcurrent, state.connectionTestConcurrent)
@@ -592,6 +594,7 @@ private const val KeyEnableDirectDnsForProxyServerDomains = "enable_direct_dns_f
 private const val KeyEnableDnsParallelQuery = "enable_dns_parallel_query"
 private const val KeyEnableDnsServeStale = "enable_dns_serve_stale"
 private const val KeyEnableDnsValidateRegion = "enable_dns_validate_region"
+private const val KeyDnsUseSystemHosts = "dns_use_system_hosts"
 private const val KeyDnsHosts = "dns_hosts"
 private const val KeyConnectionTestUrl = "connection_test_url"
 private const val KeyConnectionTestConcurrent = "connection_test_concurrent"

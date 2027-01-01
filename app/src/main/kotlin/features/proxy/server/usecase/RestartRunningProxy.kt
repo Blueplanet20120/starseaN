@@ -21,6 +21,7 @@ internal fun AppState.proxyConnectionRevision(): List<Any?> {
         directDns,
         directDnsDomains,
         enableDirectDnsForProxyServerDomains,
+        dnsUseSystemHosts,
         dnsHosts,
         enableSniffing,
         enableSniffingRouteOnly,
